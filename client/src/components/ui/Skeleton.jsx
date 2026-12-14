@@ -1,0 +1,1 @@
+export default function Skeleton({rows=4}) {return <div className="skeleton-wrap" role="status" aria-label="Loading data">{Array.from({length:rows},(_,i)=><div key={i} className="skeleton-line"/>)}</div>;}

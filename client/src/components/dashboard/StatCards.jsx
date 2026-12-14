@@ -1,4 +1,4 @@
-import { Trophy, Target, Flame, CalendarSync } from 'lucide-react';
+import { Trophy, CalendarSync } from 'lucide-react';
 
 const StatCard = ({ title, value, subtitle, icon: Icon, colorClass }) => {
   return (
@@ -45,7 +45,7 @@ const StatCards = ({ stats }) => {
   return (
     <div style={{
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
       gap: '1.5rem',
       marginBottom: '2rem'
     }}>

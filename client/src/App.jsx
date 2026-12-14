@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import './App.css';
+import ToastProvider from './components/ui/ToastProvider';
 
 import Dashboard from './pages/Dashboard';
 import Problems from './pages/Problems';
@@ -22,7 +23,7 @@ const ProtectedRoute = ({ children }) => {
 
 function App() {
   return (
-    <Router>
+    <ToastProvider><Router>
       <Routes>
         <Route path="/login" element={<Login />} />
         
@@ -33,8 +34,9 @@ function App() {
         <Route path="/favourites" element={<ProtectedRoute><Favourites /></ProtectedRoute>} />
         <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Router>
+    </Router></ToastProvider>
   );
 }
 

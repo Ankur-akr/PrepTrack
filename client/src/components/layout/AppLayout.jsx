@@ -2,14 +2,15 @@ import { useState, useEffect } from 'react';
 import Navbar from './Navbar';
 
 const AppLayout = ({ children }) => {
-  const [theme, setTheme] = useState('light'); // Switch to light by default for new logo
+  const [theme, setTheme] = useState(()=>{try{return localStorage.getItem('preptrack-theme')==='dark'?'dark':'light';}catch{return 'light';}});
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    try{localStorage.setItem('preptrack-theme',theme);}catch{/* storage unavailable */}
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
+    setTheme(old=>old === 'light' ? 'dark' : 'light');
   };
 
   return (

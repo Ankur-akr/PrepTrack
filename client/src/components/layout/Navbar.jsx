@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, Sun, Moon, Menu, X } from 'lucide-react';
 
 const Navbar = ({ theme, toggleTheme }) => {
   const { logout, currentUser } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -49,6 +49,7 @@ const Navbar = ({ theme, toggleTheme }) => {
           <NavLink to="/settings" onClick={closeMenu} className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>
             Settings
           </NavLink>
+          <button className="nav-link mobile-logout" onClick={handleLogout}>Log out</button>
         </div>
 
         <div className="navbar-right">
@@ -61,7 +62,7 @@ const Navbar = ({ theme, toggleTheme }) => {
           <button onClick={handleLogout} className="btn-logout hide-on-mobile" title="Logout">
             <LogOut size={18} />
           </button>
-          <button className="mobile-menu-btn" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          <button className="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>

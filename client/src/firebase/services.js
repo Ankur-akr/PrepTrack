@@ -66,6 +66,7 @@ export const addProblem = async (userId, problemData) => {
       if ((await transaction.get(docRef)).exists()) throw new Error('This problem already exists in your tracker.');
       transaction.set(docRef, {
       ...problemData,
+      ...(['Solved','Revision'].includes(problemData.status)?{solvedAt:serverTimestamp()}:{}),
       isFavourite: false,
       createdAt: serverTimestamp(),
       lastRevised: serverTimestamp(),
@@ -98,10 +99,7 @@ export const getUserProblems = async (userId) => {
 export const updateProblemStatus = async (userId, problemId, updates) => {
   try {
     const problemRef = doc(db, "users", userId, "problems", problemId);
-    await updateDoc(problemRef, {
-      ...updates,
-      updatedAt: serverTimestamp()
-    });
+    await runTransaction(db, async tx=>{const snapshot=await tx.get(problemRef);if(!snapshot.exists())throw new Error('Problem not found');const old=snapshot.data();tx.update(problemRef,{...updates,...(updates.status==='Solved'&&!['Solved','Revision'].includes(old.status)&&!old.solvedAt?{solvedAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()});});
     return true;
   } catch (error) {
     console.error("Error updating problem: ", error);

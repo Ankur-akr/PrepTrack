@@ -22,7 +22,7 @@ const ProgressCharts = ({ problems = [] }) => {
   }, [problems]);
 
   const topicData = useMemo(() => {
-    const counts = {};
+    const counts = Object.create(null);
     problems.forEach(p => {
       counts[p.topic] = (counts[p.topic] || 0) + 1;
     });
@@ -42,7 +42,7 @@ const ProgressCharts = ({ problems = [] }) => {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
       
       <div className="chart-card glass" style={{ padding: '1.5rem', borderRadius: 'var(--radius-xl)' }}>
         <h3 style={{ marginBottom: '1.5rem' }}>Difficulty Breakdown</h3>
@@ -69,7 +69,7 @@ const ProgressCharts = ({ problems = [] }) => {
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
           {difficultyData.map(d => (
             <div key={d.name} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: d.color }}></div>

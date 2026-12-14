@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getUserProblems } from '../firebase/services';
+import ActivityOverview from '../components/dashboard/ActivityOverview';
+import Skeleton from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/ToastProvider';
+import { Link } from 'react-router-dom';
+import { getUserPreferences, updateUserPreferences, getUserProblems } from '../firebase/services';
 import StatCards from '../components/dashboard/StatCards';
 import ProgressCharts from '../components/dashboard/ProgressCharts';
 import InsightsCard from '../components/dashboard/InsightsCard';
@@ -9,6 +13,9 @@ const Dashboard = () => {
   const { currentUser } = useAuth();
   const [problems, setProblems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const notify=useToast();
+  const [goal,setGoal]=useState(5);
+  const [saving,setSaving]=useState(false);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -17,6 +24,7 @@ const Dashboard = () => {
       try {
         const data = await getUserProblems(currentUser.uid);
         setProblems(data);
+        try { const prefs=await getUserPreferences(currentUser.uid); if(Number.isInteger(prefs?.dailyGoal))setGoal(prefs.dailyGoal); } catch { /* default goal */ }
       } catch (error) {
         console.error("Failed to fetch problems", error);
         setLoadError(true);
@@ -29,7 +37,7 @@ const Dashboard = () => {
 
   // Calculate stats based on real data
   const stats = useMemo(() => {
-    const totalSolved = problems.filter(p => p.status === 'Solved').length;
+    const totalSolved = problems.filter(p => ['Solved','Revision'].includes(p.status)).length;
     const revisionsPending = problems.filter(p => p.status === 'Revision').length;
     
     return {
@@ -38,25 +46,22 @@ const Dashboard = () => {
     };
   }, [problems]);
 
-  if (isLoading) {
-    return (
-      <div className="content-wrapper" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-        <div className="spin" style={{ width: '40px', height: '40px', border: '4px solid var(--border-color)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%' }}></div>
-      </div>
-    );
-  }
+  if (isLoading) return <div className="content-wrapper"><Skeleton rows={6}/></div>;
 
   if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
+  const saveGoal=async value=>{if(!Number.isInteger(value)||value<1||value>100)return;setSaving(true);try{await updateUserPreferences(currentUser.uid,{dailyGoal:value});setGoal(value);notify('Daily goal saved');}catch{notify('Could not save daily goal','error');}finally{setSaving(false);}};
   return (
-    <div className="content-wrapper">
+    <div className="content-wrapper week2-dashboard">
       <div style={{ marginBottom: '2rem' }}>
         <h2 style={{ fontSize: '2rem' }}>Welcome Back, {currentUser?.displayName || 'User'}! 👋</h2>
         <p style={{ color: 'var(--text-secondary)' }}>Here's an overview of your DSA preparation journey.</p>
       </div>
 
+      <div className="week2-quick"><Link to="/problems" className="btn btn-accent">Practice problems</Link><Link to="/revisions" className="btn btn-outline">Review revisions</Link></div>
       <StatCards stats={stats} />
-      <ProgressCharts problems={problems} />
+      <ActivityOverview problems={problems} goal={goal} onGoalChange={saveGoal} saving={saving}/>
+      <ProgressCharts problems={problems.filter(p=>['Solved','Revision'].includes(p.status))} />
       
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
         <InsightsCard problems={problems} />
