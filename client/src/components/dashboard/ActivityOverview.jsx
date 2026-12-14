@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Flame, Target, Trophy, CalendarDays } from 'lucide-react';
+import { Flame, Target, Trophy, CalendarDays, CalendarSync, Code2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { activitySummary, dayOffset, dateKey } from '../../utils/activity';
-export default function ActivityOverview({problems, goal, onGoalChange, saving}) {
+export default function ActivityOverview({stats, problems, goal, onGoalChange, saving}) {
   const now=new Date();
   const summary=useMemo(()=>activitySummary(problems),[problems]);
   const [draft,setDraft]=useState(null);
   const end=dayOffset(now,6-((now.getDay()+6)%7));
   const cells=Array.from({length:182},(_,i)=>{const d=dayOffset(end,i-181);const key=dateKey(d);return {key,future:key>dateKey(now),count:summary.counts.get(key)||0};});
-  const cards=[[Flame,'Current streak',summary.current+' days'],[Trophy,'Longest streak',summary.longest+' days'],[Target,'Daily goal',summary.today+' / '+goal],[CalendarDays,'Last 7 days',summary.weeklyTotal+' problems']];
+  const cards=[[Code2,'Total solved',stats.totalSolved,'All recorded solves',''],[CalendarSync,'Pending revisions',stats.revisionsPending,'Ready to review','warning-icon'],[Flame,'Current streak',summary.current+' days','Keep the momentum','warning-icon'],[Trophy,'Longest streak',summary.longest+' days','Personal best','indigo-icon'],[Target,'Daily target',summary.today+' / '+goal,'Problems today',''],[CalendarDays,'Last 7 days',summary.weeklyTotal,'Recorded solves','indigo-icon']];
   return <>
-    <div className="week2-metrics">{cards.map(([Icon,label,value])=><section className="glass week2-metric" key={label}><Icon size={22} className="text-accent"/><span>{label}</span><strong>{value}</strong></section>)}</div>
+    <div className="bento-stats">{cards.map(([Icon,label,value,sub,tone])=><section className="glass bento-stat" key={label}><div className="bento-stat-top"><span>{label}</span><div className={'bento-icon '+tone}><Icon size={17}/></div></div><strong>{value}</strong><small>{sub}</small></section>)}</div>
     <div className="week2-grid">
       <section className="glass week2-panel">
         <h3>Daily target</h3><p className="week2-muted">Recorded solves today</p>
@@ -22,7 +22,7 @@ export default function ActivityOverview({problems, goal, onGoalChange, saving})
           <button className="btn btn-accent" disabled={saving}>Save goal</button>
         </form>
       </section>
-      <section className="glass week2-panel"><h3>Weekly activity</h3><div style={{height:180,minWidth:0}}><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.week}><XAxis dataKey="day" fontSize={11}/><YAxis allowDecimals={false} width={32}/><Tooltip contentStyle={{background:'var(--bg-secondary)',color:'var(--text-primary)'}}/><Bar dataKey="count" name="Recorded solves" fill="var(--accent-primary)" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></section>
+      <section className="glass week2-panel"><h3>Weekly activity</h3><div style={{height:180,minWidth:0}}><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.week}><XAxis dataKey="day" fontSize={11} stroke="var(--text-secondary)" tickLine={false} axisLine={false}/><YAxis allowDecimals={false} width={32} stroke="var(--text-secondary)" tickLine={false} axisLine={false}/><Tooltip contentStyle={{background:'var(--bg-secondary)',color:'var(--text-primary)'}}/><Bar dataKey="count" name="Recorded solves" fill="var(--accent-primary)" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></section>
     </div>
     <section className="glass week2-panel week2-heatmap"><h3>Activity calendar</h3><p className="week2-muted">Last 26 calendar weeks · local dates · recorded solves only</p><div className="heatmap-scroll"><div className="heatmap-days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span></div><div className="heatmap-grid">{cells.map(c=><div key={c.key} className={'heat-cell level-'+(c.future?'future':Math.min(c.count,4))} title={c.key+': '+(c.future?'Future date':c.count+' recorded solves')} aria-label={c.key+': '+c.count+' recorded solves'}/>)}</div></div><div className="heat-legend">Less {[0,1,2,3,4].map(n=><span key={n} className={'heat-cell level-'+n}/>)} More</div><p className="week2-muted">Historical activity is estimated from submission, solve or creation dates; deleted problems and past revisions are not counted.</p></section>
   </>;

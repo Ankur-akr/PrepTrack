@@ -5,7 +5,7 @@ import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { Link } from 'react-router-dom';
 import { getUserPreferences, updateUserPreferences, getUserProblems } from '../firebase/services';
-import StatCards from '../components/dashboard/StatCards';
+import { Code2, ArrowRight } from 'lucide-react';
 import ProgressCharts from '../components/dashboard/ProgressCharts';
 import InsightsCard from '../components/dashboard/InsightsCard';
 
@@ -53,14 +53,8 @@ const Dashboard = () => {
   const saveGoal=async value=>{if(!Number.isInteger(value)||value<1||value>100)return;setSaving(true);try{await updateUserPreferences(currentUser.uid,{dailyGoal:value});setGoal(value);notify('Daily goal saved');}catch{notify('Could not save daily goal','error');}finally{setSaving(false);}};
   return (
     <div className="content-wrapper week2-dashboard">
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '2rem' }}>Welcome Back, {currentUser?.displayName || 'User'}! 👋</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Here's an overview of your DSA preparation journey.</p>
-      </div>
-
-      <div className="week2-quick"><Link to="/problems" className="btn btn-accent">Practice problems</Link><Link to="/revisions" className="btn btn-outline">Review revisions</Link></div>
-      <StatCards stats={stats} />
-      <ActivityOverview problems={problems} goal={goal} onGoalChange={saveGoal} saving={saving}/>
+      <header className="dashboard-hero"><div><div className="dashboard-kicker">Your coding workspace</div><h2>Welcome back, {currentUser?.displayName || 'User'}.</h2><p>Small steps. Consistent progress. Better problem solving.</p><div className="week2-quick"><Link to="/problems" className="btn btn-accent">Continue practice <ArrowRight size={16}/></Link><Link to="/revisions" className="btn btn-outline">Review revisions</Link></div></div><div className="hero-mark" aria-hidden="true"><Code2 size={68} strokeWidth={1.3}/></div></header>
+      <ActivityOverview stats={stats} problems={problems} goal={goal} onGoalChange={saveGoal} saving={saving}/>
       <ProgressCharts problems={problems.filter(p=>['Solved','Revision'].includes(p.status))} />
       
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>

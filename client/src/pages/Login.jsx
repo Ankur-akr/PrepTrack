@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { Code2, Target, Flame, CalendarSync, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
+  const {theme,toggleTheme}=useTheme();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,10 +42,10 @@ const Login = () => {
 
   return (
     <div className="auth-container">
-      <div className="auth-left"></div>
-      <div className="auth-right">
+      <div className="auth-left"><span className="dashboard-kicker">PrepTrack / Your coding workspace</span><h1>Build skills.<br/>Stay consistent.</h1><p>One place to track problems, build habits and prepare for your next opportunity.</p><div className="auth-feature"><Target size={20}/> Set daily practice goals</div><div className="auth-feature"><Flame size={20}/> Build your coding streak</div><div className="auth-feature"><CalendarSync size={20}/> Keep revisions organized</div></div>
+      <div className="auth-right"><button className="btn btn-outline auth-theme" aria-label="Toggle theme" onClick={toggleTheme}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
         <div className="auth-card">
-          <h2 className="auth-title">Welcome to PrepTrack</h2>
+          <div className="auth-brand"><Code2 size={25}/> PrepTrack</div><h2 className="auth-title">{isRegister?'Create your account':'Welcome back'}</h2>
           <p className="auth-subtitle">
             {isRegister ? 'Create an account to start tracking.' : 'Login to sync your DSA progress.'}
           </p>
@@ -85,7 +88,7 @@ const Login = () => {
                 required 
               />
             </div>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-accent">
               {isRegister ? 'Sign Up' : 'Login'}
             </button>
           </form>

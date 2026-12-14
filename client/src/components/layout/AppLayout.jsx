@@ -1,18 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useTheme } from '../../context/ThemeContext';
 import Navbar from './Navbar';
 
 const AppLayout = ({ children }) => {
-  const [theme, setTheme] = useState(()=>{try{return localStorage.getItem('preptrack-theme')==='dark'?'dark':'light';}catch{return 'light';}});
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try{localStorage.setItem('preptrack-theme',theme);}catch{/* storage unavailable */}
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(old=>old === 'light' ? 'dark' : 'light');
-  };
-
+  const {theme,toggleTheme}=useTheme();
   return (
     <div className="app-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <Navbar theme={theme} toggleTheme={toggleTheme} />
@@ -25,7 +15,7 @@ const AppLayout = ({ children }) => {
         color: 'var(--text-secondary)',
         fontSize: '0.9rem',
         borderTop: '1px solid var(--border-color)',
-        backgroundColor: 'var(--bg-primary)'
+        backgroundColor: 'transparent'
       }}>
         Developed with ❤️ by Ankur Rai
       </footer>
