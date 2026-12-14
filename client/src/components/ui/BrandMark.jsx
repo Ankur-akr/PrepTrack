@@ -1,0 +1,1 @@
+export default function BrandMark({size=36}){return <img src="/brand/logo-icon.svg" width={size} height={size} alt="" style={{flexShrink:0,display:'block'}}/>;}

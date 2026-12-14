@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import BrandMark from '../ui/BrandMark';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, Sun, Moon, Menu, X, Code2, LayoutDashboard, ListChecks, RotateCcw, Star, NotebookPen, Settings } from 'lucide-react';
@@ -25,7 +26,7 @@ const Navbar = ({ theme, toggleTheme }) => {
       <div className="navbar-container">
         <div className="navbar-left">
           <NavLink to="/" onClick={closeMenu} className="navbar-logo" aria-label="PrepTrack home" style={{ display: 'flex', alignItems: 'center',color:'var(--text-primary)' }}>
-            <span className="bento-icon" style={{marginRight:'.5rem'}}><Code2 size={23}/></span>
+            <span style={{marginRight:'.5rem'}}><BrandMark size={34}/></span>
             <span style={{ fontWeight: 800, fontSize: '1.25rem', letterSpacing: '-0.5px' }}>prep<span style={{ color: 'var(--success)' }}>Track</span></span>
           </NavLink>
         </div>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import BrandMark from '../components/ui/BrandMark';
+import {Link} from 'react-router-dom';
 import { Code2, Target, Flame, CalendarSync, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
@@ -45,7 +47,7 @@ const Login = () => {
       <div className="auth-left"><span className="dashboard-kicker">PrepTrack / Your coding workspace</span><h1>Build skills.<br/>Stay consistent.</h1><p>One place to track problems, build habits and prepare for your next opportunity.</p><div className="auth-feature"><Target size={20}/> Set daily practice goals</div><div className="auth-feature"><Flame size={20}/> Build your coding streak</div><div className="auth-feature"><CalendarSync size={20}/> Keep revisions organized</div></div>
       <div className="auth-right"><button className="btn btn-outline auth-theme" aria-label="Toggle theme" onClick={toggleTheme}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
         <div className="auth-card">
-          <div className="auth-brand"><Code2 size={25}/> PrepTrack</div><h2 className="auth-title">{isRegister?'Create your account':'Welcome back'}</h2>
+          <div className="auth-brand"><BrandMark size={36}/> PrepTrack</div><h2 className="auth-title">{isRegister?'Create your account':'Welcome back'}</h2>
           <p className="auth-subtitle">
             {isRegister ? 'Create an account to start tracking.' : 'Login to sync your DSA progress.'}
           </p>
@@ -115,6 +117,7 @@ const Login = () => {
               {isRegister ? 'Login here' : 'Sign up here'}
             </button>
           </div>
+          <div className="login-credit"><Link to="/about-developer">About the developer</Link></div>
         </div>
       </div>
     </div>

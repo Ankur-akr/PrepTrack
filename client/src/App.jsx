@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
+import AboutDeveloper from './pages/AboutDeveloper';
 import './App.css';
 import './styles/workspace.css';
 import { ThemeProvider } from './context/ThemeContext';
@@ -28,6 +29,7 @@ function App() {
     <ThemeProvider><ToastProvider><Router>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/about-developer" element={<AboutDeveloper />} />
         
         {/* Protected Routes */}
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

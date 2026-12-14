@@ -48,7 +48,7 @@ const ProgressCharts = ({ problems = [] }) => {
         <h3 style={{ marginBottom: '1.5rem' }}>Difficulty Breakdown</h3>
         <div style={{ height: '300px' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
+            <PieChart><text x="50%" y="47%" textAnchor="middle" fill="var(--text-primary)" fontSize="25" fontWeight="700">{problems.length}</text><text x="50%" y="55%" textAnchor="middle" fill="var(--text-secondary)" fontSize="12">Solved</text>
               <Pie
                 data={difficultyData}
                 cx="50%"
