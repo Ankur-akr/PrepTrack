@@ -1,3 +1,6 @@
+import Skeleton from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/ToastProvider';
+import { asDate } from '../utils/activity';
 import { useState, useEffect } from 'react';
 import { Search, Plus, ExternalLink, Filter, Edit2, Trash2, Star } from 'lucide-react';
 import AddProblemModal from '../components/problems/AddProblemModal';
@@ -7,6 +10,12 @@ import { getUserProblems, deleteProblem, updateProblemStatus } from '../firebase
 
 const Problems = () => {
   const { currentUser } = useAuth();
+  const notify=useToast();
+  const [platformFilter,setPlatformFilter]=useState('All');
+  const [topicFilter,setTopicFilter]=useState('All');
+  const [sortBy,setSortBy]=useState('newest');
+  const [page,setPage]=useState(1);
+  const [pageSize,setPageSize]=useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [problems, setProblems] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -35,20 +44,20 @@ const Problems = () => {
   }, [currentUser]);
 
   const handleAddProblem = (newProblem) => {
-    setProblems([newProblem, ...problems]);
+    setProblems(old=>[newProblem,...old]); notify('Problem added'); setPage(1);
   };
 
   const handleEditProblem = (updatedProblem) => {
-    setProblems(problems.map(p => p.id === updatedProblem.id ? updatedProblem : p));
+    setProblems(old=>old.map(p=>p.id===updatedProblem.id?updatedProblem:p)); notify('Problem updated');
   };
 
   const handleDeleteProblem = async (problemId) => {
     if (window.confirm("Are you sure you want to delete this problem?")) {
       try {
         await deleteProblem(currentUser.uid, problemId);
-        setProblems(problems.filter(p => p.id !== problemId));
+        setProblems(old=>old.filter(p=>p.id!==problemId)); notify('Problem deleted');
       } catch (error) {
-        alert("Failed to delete problem: " + error.message);
+        notify("Failed to delete problem: " + error.message,'error');
       }
     }
   };
@@ -57,9 +66,9 @@ const Problems = () => {
     const newFavStatus = !problem.isFavourite;
     try {
       await updateProblemStatus(currentUser.uid, problem.id, { isFavourite: newFavStatus });
-      setProblems(problems.map(p => p.id === problem.id ? { ...p, isFavourite: newFavStatus } : p));
+      setProblems(old=>old.map(p=>p.id===problem.id?{...p,isFavourite:newFavStatus}:p)); notify(newFavStatus?'Added to favourites':'Removed from favourites');
     } catch (error) {
-      alert("Failed to update favourite status: " + error.message);
+      notify("Failed to update favourite status: " + error.message,'error');
     }
   };
 
@@ -82,12 +91,16 @@ const Problems = () => {
   };
 
   const filteredProblems = problems.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          p.topic.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = String(p.title||'').toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          String(p.topic||'').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDifficulty = difficultyFilter === 'All' || p.difficulty === difficultyFilter;
     const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
-    return matchesSearch && matchesDifficulty && matchesStatus;
-  });
+    return matchesSearch && matchesDifficulty && matchesStatus && (platformFilter==='All'||p.platform===platformFilter) && (topicFilter==='All'||p.topic===topicFilter);
+  }).sort((a,b)=>{if(sortBy==='title')return String(a.title).localeCompare(String(b.title));if(sortBy==='difficulty')return ['Easy','Medium','Hard'].indexOf(a.difficulty)-['Easy','Medium','Hard'].indexOf(b.difficulty);const diff=(asDate(b.createdAt)?.getTime()||0)-(asDate(a.createdAt)?.getTime()||0);return sortBy==='oldest'?-diff:diff;});
+  const pages=Math.max(1,Math.ceil(filteredProblems.length/pageSize));
+  const visiblePage=Math.min(page,pages);
+  const visibleProblems=filteredProblems.slice((visiblePage-1)*pageSize,visiblePage*pageSize);
+  const resetFilters=()=>{setSearchTerm('');setDifficultyFilter('All');setStatusFilter('All');setPlatformFilter('All');setTopicFilter('All');setSortBy('newest');setPage(1);};
 
   if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
@@ -113,7 +126,7 @@ const Problems = () => {
               className="form-input"
               style={{ paddingLeft: '2.5rem', backgroundColor: 'var(--bg-primary)' }}
               value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
+              onChange={e => {setSearchTerm(e.target.value);setPage(1);}}
             />
           </div>
           <button 
@@ -125,6 +138,7 @@ const Problems = () => {
           </button>
         </div>
 
+        <div className="problem-filter-grid"><label>Sort by<select className="form-input" value={sortBy} onChange={e=>{setSortBy(e.target.value);setPage(1);}}><option value="newest">Newest added</option><option value="oldest">Oldest added</option><option value="title">Title A–Z</option><option value="difficulty">Difficulty</option></select></label><label>Platform<select className="form-input" value={platformFilter} onChange={e=>{setPlatformFilter(e.target.value);setPage(1);}}><option value="All">All platforms</option>{[...new Set(problems.map(p=>p.platform).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select></label><label>Topic<select className="form-input" value={topicFilter} onChange={e=>{setTopicFilter(e.target.value);setPage(1);}}><option value="All">All topics</option>{[...new Set(problems.map(p=>p.topic).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select></label><button className="btn btn-outline" onClick={resetFilters}>Reset filters</button></div>
         {showFilters && (
           <div style={{ display: 'flex', gap: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -133,7 +147,7 @@ const Problems = () => {
                 className="form-input" 
                 style={{ width: 'auto', padding: '0.4rem 1rem' }}
                 value={difficultyFilter}
-                onChange={(e) => setDifficultyFilter(e.target.value)}
+                onChange={(e) => (setDifficultyFilter(e.target.value),setPage(1))}
               >
                 <option value="All">All</option>
                 <option value="Easy">Easy</option>
@@ -147,7 +161,7 @@ const Problems = () => {
                 className="form-input" 
                 style={{ width: 'auto', padding: '0.4rem 1rem' }}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => (setStatusFilter(e.target.value),setPage(1))}
               >
                 <option value="All">All</option>
                 <option value="Solved">Solved</option>
@@ -161,7 +175,7 @@ const Problems = () => {
 
       <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table className="problem-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-tertiary)' }}>
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Title</th>
@@ -176,11 +190,11 @@ const Problems = () => {
               {isLoading ? (
                 <tr>
                   <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    Loading problems...
+                    <Skeleton rows={5}/>
                   </td>
                 </tr>
               ) : filteredProblems.length > 0 ? (
-                filteredProblems.map((problem) => (
+                visibleProblems.map((problem) => (
                   <tr key={problem.id} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} className="table-row">
                     <td style={{ padding: '1rem', fontWeight: 500 }}>
                       {problem.title}
@@ -266,13 +280,14 @@ const Problems = () => {
               ) : (
                 <tr>
                   <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    No problems found. Click "Add Problem" to start tracking!
+                    {problems.length ? "No matching problems. Try resetting filters." : "No problems yet. Add your first problem!"}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+        {!isLoading && <div className="problem-pagination"><span>{filteredProblems.length} of {problems.length} problems</span><label>Rows <select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(1);}}><option>10</option><option>25</option><option>50</option></select></label><button className="btn btn-outline" disabled={visiblePage===1} onClick={()=>setPage(visiblePage-1)}>Previous</button><span>Page {visiblePage} of {pages}</span><button className="btn btn-outline" disabled={visiblePage===pages} onClick={()=>setPage(visiblePage+1)}>Next</button></div>}
       </div>
 
       <AddProblemModal 

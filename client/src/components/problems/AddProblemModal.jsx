@@ -98,14 +98,14 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      zIndex: 50
+      zIndex: 1100, overflowY: 'auto', padding: '1rem'
     }}>
       <div className="glass" style={{
         backgroundColor: 'var(--bg-secondary)',
         padding: '2rem',
         borderRadius: 'var(--radius-xl)',
         width: '100%',
-        maxWidth: '500px',
+        maxWidth: '500px', maxHeight: 'calc(100dvh - 2rem)', overflowY: 'auto',
         position: 'relative'
       }}>
         <button 

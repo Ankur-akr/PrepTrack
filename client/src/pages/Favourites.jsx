@@ -1,3 +1,5 @@
+import Skeleton from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
 import { Search, ExternalLink, Filter, Edit2, Star, Trash2 } from 'lucide-react';
 import EditProblemModal from '../components/problems/EditProblemModal';
@@ -5,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { getUserProblems, updateProblemStatus, deleteProblem } from '../firebase/services';
 
 const Favourites = () => {
+  const notify=useToast();
   const { currentUser } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [problems, setProblems] = useState([]);
@@ -33,16 +36,16 @@ const Favourites = () => {
   }, [currentUser]);
 
   const handleEditProblem = (updatedProblem) => {
-    setProblems(problems.map(p => p.id === updatedProblem.id ? updatedProblem : p));
+    setProblems(old=>old.map(p=>p.id===updatedProblem.id?updatedProblem:p)); notify('Problem updated');
   };
 
   const handleToggleFavourite = async (problem) => {
     const newFavStatus = !problem.isFavourite;
     try {
       await updateProblemStatus(currentUser.uid, problem.id, { isFavourite: newFavStatus });
-      setProblems(problems.map(p => p.id === problem.id ? { ...p, isFavourite: newFavStatus } : p));
+      setProblems(old=>old.map(p=>p.id===problem.id?{...p,isFavourite:newFavStatus}:p)); notify(newFavStatus?'Added to favourites':'Removed from favourites');
     } catch (error) {
-      alert("Failed to update favourite status: " + error.message);
+      notify("Failed to update favourite status: " + error.message,'error');
     }
   };
 
@@ -50,9 +53,9 @@ const Favourites = () => {
     if (window.confirm("Are you sure you want to delete this problem?")) {
       try {
         await deleteProblem(currentUser.uid, problemId);
-        setProblems(problems.filter(p => p.id !== problemId));
+        setProblems(old=>old.filter(p=>p.id!==problemId)); notify('Problem deleted');
       } catch (error) {
-        alert("Failed to delete problem: " + error.message);
+        notify("Failed to delete problem: " + error.message,'error');
       }
     }
   };
@@ -76,8 +79,8 @@ const Favourites = () => {
   };
 
   const filteredProblems = problems.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          p.topic.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = String(p.title||'').toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          String(p.topic||'').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDifficulty = difficultyFilter === 'All' || p.difficulty === difficultyFilter;
     const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
     return p.isFavourite === true && matchesSearch && matchesDifficulty && matchesStatus;
@@ -167,7 +170,7 @@ const Favourites = () => {
               {isLoading ? (
                 <tr>
                   <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    Loading favourites...
+                    <Skeleton rows={4}/>
                   </td>
                 </tr>
               ) : filteredProblems.length > 0 ? (

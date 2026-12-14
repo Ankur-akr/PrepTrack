@@ -1,3 +1,4 @@
+import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
 import { Save, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -5,6 +6,7 @@ import { getUserPreferences, updateUserPreferences } from '../firebase/services'
 import { syncLeetCodeSubmissions } from '../firebase/leetcodeSync';
 
 const Settings = () => {
+  const notify=useToast();
   const { currentUser } = useAuth();
   const [leetcodeHandle, setLeetcodeHandle] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -34,7 +36,7 @@ const Settings = () => {
       await updateUserPreferences(currentUser.uid, {
         leetcodeHandle: leetcodeHandle.trim()
       });
-      setSaveMessage('Preferences saved successfully!');
+      setSaveMessage('Preferences saved successfully!'); notify('Preferences saved');
     } catch (error) {
       setSaveMessage('Failed to save preferences.');
     } finally {
@@ -52,9 +54,9 @@ const Settings = () => {
     setSyncMessage('');
     try {
       const { message } = await syncLeetCodeSubmissions(currentUser.uid, handle);
-      setSyncMessage(message);
+      setSyncMessage(message); notify(message);
     } catch (err) {
-      setSyncMessage(`Sync failed: ${err.message}`);
+      setSyncMessage(`Sync failed: ${err.message}`); notify('Sync failed: '+err.message,'error');
     } finally {
       setIsSyncing(false);
     }
