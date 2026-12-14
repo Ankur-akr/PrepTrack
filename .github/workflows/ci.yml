@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -32,3 +32,41 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm test
+
+  deploy:
+    name: Deploy Firebase Hosting
+    needs: [client, server]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preptrack-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install and build production frontend
+        working-directory: client
+        env:
+          VITE_API_URL: https://preptrack-msu9.onrender.com
+        run: |
+          npm ci
+          npm run build
+      - name: Verify deployment credentials are configured
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PREPTRACK_C7D42 }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Configure FIREBASE_SERVICE_ACCOUNT_PREPTRACK_C7D42 in repository Actions secrets."
+            exit 1
+          fi
+      - name: Deploy live Hosting channel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PREPTRACK_C7D42 }}
+          projectId: preptrack-c7d42
+          channelId: live
+          entryPoint: client
