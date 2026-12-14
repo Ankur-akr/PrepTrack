@@ -87,6 +87,8 @@ const Notes = () => {
     }
   };
 
+  if (loadError) return <div className="content-wrapper" role="alert">Unable to load notes. <button onClick={() => window.location.reload()}>Retry</button></div>;
+
   return (
     <div className="content-wrapper" style={{ position: 'relative' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>

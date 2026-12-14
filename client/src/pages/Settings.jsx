@@ -32,7 +32,7 @@ const Settings = () => {
     setSaveMessage('');
     try {
       await updateUserPreferences(currentUser.uid, {
-        leetcodeHandle
+        leetcodeHandle: leetcodeHandle.trim()
       });
       setSaveMessage('Preferences saved successfully!');
     } catch (error) {

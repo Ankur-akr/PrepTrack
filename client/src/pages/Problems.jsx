@@ -151,7 +151,8 @@ const Problems = () => {
               >
                 <option value="All">All</option>
                 <option value="Solved">Solved</option>
-                <option value="Unsolved">Unsolved</option>
+                <option value="Pending">Pending</option>
+                <option value="Revision">Needs Revision</option>
               </select>
             </div>
           </div>

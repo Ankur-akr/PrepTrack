@@ -8,7 +8,6 @@ import {
   getDoc,
   setDoc,
   query, 
-  where, 
   serverTimestamp,
   increment,
   runTransaction,
@@ -54,13 +53,9 @@ export const addProblem = async (userId, problemData) => {
     const problemsRef = collection(db, "users", userId, "problems");
     
     // Check for duplicates
-    const q = query(
-      problemsRef, 
-      where("title", "==", problemData.title),
-      where("platform", "==", problemData.platform)
-    );
-    const snapshot = await getDocs(q);
-    if (!snapshot.empty) {
+    const snapshot = await getDocs(problemsRef);
+    const normalize = value => String(value || '').trim().toLowerCase();
+    if (snapshot.docs.some(d => normalize(d.data().title) === normalize(problemData.title) && normalize(d.data().platform) === normalize(problemData.platform))) {
       throw new Error("This problem already exists in your tracker.");
     }
 
