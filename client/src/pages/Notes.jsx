@@ -1,9 +1,11 @@
+import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getUserNotes, addNote, updateNote, deleteNote } from '../firebase/services';
 
 const Notes = () => {
+  const notify=useToast();
   const { currentUser } = useAuth();
   const [notes, setNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,14 +65,14 @@ const Notes = () => {
     try {
       if (editingNote) {
         await updateNote(currentUser.uid, editingNote.id, { title, content });
-        setNotes(notes.map(n => n.id === editingNote.id ? { ...n, title, content } : n));
+        setNotes(old=>old.map(n=>n.id===editingNote.id?{...n,title,content}:n)); notify('Note updated');
       } else {
         const newNote = await addNote(currentUser.uid, { title, content });
-        setNotes([newNote, ...notes]);
+        setNotes(old=>[newNote,...old]); notify('Note created');
       }
       closeModal();
     } catch (error) {
-      alert("Failed to save note: " + error.message);
+      notify("Failed to save note: " + error.message,'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -80,9 +82,9 @@ const Notes = () => {
     if (window.confirm("Are you sure you want to delete this note?")) {
       try {
         await deleteNote(currentUser.uid, noteId);
-        setNotes(notes.filter(n => n.id !== noteId));
+        setNotes(old=>old.filter(n=>n.id!==noteId)); notify('Note deleted');
       } catch (error) {
-        alert("Failed to delete note: " + error.message);
+        notify("Failed to delete note: " + error.message,'error');
       }
     }
   };

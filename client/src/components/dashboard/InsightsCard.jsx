@@ -22,8 +22,9 @@ const InsightsCard = ({ problems = [] }) => {
     }
 
     // Check difficulty distribution
-    const total = problems.length;
-    const easyCount = problems.filter(p => p.difficulty === 'Easy').length;
+    const solved=problems.filter(p=>['Solved','Revision'].includes(p.status));
+    const total = solved.length;
+    const easyCount = solved.filter(p => p.difficulty === 'Easy').length;
     if (easyCount / total > 0.7) {
       insights.push({
         id: id++, type: 'suggestion', icon: TrendingUp, color: 'var(--info)',
@@ -37,8 +38,8 @@ const InsightsCard = ({ problems = [] }) => {
     }
 
     // Strongest Topic
-    const counts = {};
-    problems.forEach(p => { counts[p.topic] = (counts[p.topic] || 0) + 1; });
+    const counts = Object.create(null);
+    solved.forEach(p => { counts[p.topic] = (counts[p.topic] || 0) + 1; });
     const sortedTopics = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     if (sortedTopics.length > 0 && sortedTopics[0][1] >= 2) {
       insights.push({
@@ -47,6 +48,7 @@ const InsightsCard = ({ problems = [] }) => {
       });
     }
 
+    if (!insights.length) insights.push({id:id++, icon:Lightbulb,color:'var(--info)',text:'Keep practicing and record solved problems to build insights.'});
     return insights.slice(0, 3); // Max 3 insights
   };
 

@@ -1,3 +1,5 @@
+import Skeleton from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
 import { Search, ExternalLink, Filter, Edit2, CheckCircle, Star } from 'lucide-react';
 import EditProblemModal from '../components/problems/EditProblemModal';
@@ -5,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { getUserProblems, updateProblemStatus, markRevision } from '../firebase/services';
 
 const Revisions = () => {
+  const notify=useToast();
   const { currentUser } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [problems, setProblems] = useState([]);
@@ -32,19 +35,19 @@ const Revisions = () => {
   }, [currentUser]);
 
   const handleEditProblem = (updatedProblem) => {
-    setProblems(problems.map(p => p.id === updatedProblem.id ? updatedProblem : p));
+    setProblems(old=>old.map(p=>p.id===updatedProblem.id?updatedProblem:p)); notify('Problem updated');
   };
 
   const handleMarkSolved = async (problemId) => {
     const problem = problems.find(p => p.id === problemId);
     const currentCount = problem?.revisionCount || 0;
     try {
-      await markRevision(currentUser.uid, problemId);
+      await markRevision(currentUser.uid, problemId); notify('Revision recorded');
       setProblems(problems.map(p => p.id === problemId
         ? { ...p, status: 'Solved', revisionCount: currentCount + 1, lastRevised: new Date() }
         : p));
     } catch (error) {
-      alert("Failed to update status: " + error.message);
+      notify("Failed to update status: " + error.message,'error');
     }
   };
 
@@ -52,9 +55,9 @@ const Revisions = () => {
     const newFavStatus = !problem.isFavourite;
     try {
       await updateProblemStatus(currentUser.uid, problem.id, { isFavourite: newFavStatus });
-      setProblems(problems.map(p => p.id === problem.id ? { ...p, isFavourite: newFavStatus } : p));
+      setProblems(old=>old.map(p=>p.id===problem.id?{...p,isFavourite:newFavStatus}:p)); notify(newFavStatus?'Added to favourites':'Removed from favourites');
     } catch (error) {
-      alert("Failed to update favourite status: " + error.message);
+      notify("Failed to update favourite status: " + error.message,'error');
     }
   };
 
@@ -77,8 +80,8 @@ const Revisions = () => {
   };
 
   const filteredProblems = problems.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          p.topic.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = String(p.title||'').toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          String(p.topic||'').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDifficulty = difficultyFilter === 'All' || p.difficulty === difficultyFilter;
     return p.status === 'Revision' && matchesSearch && matchesDifficulty;
   });
@@ -152,7 +155,7 @@ const Revisions = () => {
               {isLoading ? (
                 <tr>
                   <td colSpan="5" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    Loading revisions...
+                    <Skeleton rows={4}/>
                   </td>
                 </tr>
               ) : filteredProblems.length > 0 ? (

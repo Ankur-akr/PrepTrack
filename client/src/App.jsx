@@ -2,7 +2,11 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
+import AboutDeveloper from './pages/AboutDeveloper';
 import './App.css';
+import './styles/workspace.css';
+import { ThemeProvider } from './context/ThemeContext';
+import ToastProvider from './components/ui/ToastProvider';
 
 import Dashboard from './pages/Dashboard';
 import Problems from './pages/Problems';
@@ -22,9 +26,10 @@ const ProtectedRoute = ({ children }) => {
 
 function App() {
   return (
-    <Router>
+    <ThemeProvider><ToastProvider><Router>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/about-developer" element={<AboutDeveloper />} />
         
         {/* Protected Routes */}
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -33,8 +38,9 @@ function App() {
         <Route path="/favourites" element={<ProtectedRoute><Favourites /></ProtectedRoute>} />
         <Route path="/notes" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Router>
+    </Router></ToastProvider></ThemeProvider>
   );
 }
 
