@@ -1,147 +1,149 @@
-# PrepTrack
-
-<p align="center"><img src="client/public/logo.png" width="100" alt="PrepTrack logo" /></p>
-<h3 align="center">Track smarter. Revise consistently. Prepare with purpose.</h3>
-
 <p align="center">
-<img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React" />
-<img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite" alt="Vite" />
-<img src="https://img.shields.io/badge/Firebase-12-FFCA28?logo=firebase" alt="Firebase" />
-<img src="https://img.shields.io/badge/Express-5-000000?logo=express" alt="Express" />
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="MIT" /></a>
+  <img src="docs/assets/preptrack-banner.svg" alt="PrepTrack — Build skills. Stay consistent." width="100%" />
 </p>
 
-<p align="center"><a href="https://preptrack.ankurrai.in"><strong>Launch PrepTrack</strong></a> · <a href="https://preptrack-c7d42.web.app">Firebase Hosting</a> · <a href="https://github.com/Ankur-akr/PrepTrack/issues">Report an issue</a></p>
+<p align="center">
+  <a href="https://preptrack.ankurrai.in"><img src="https://img.shields.io/badge/Open_PrepTrack-047857?style=for-the-badge" alt="Open PrepTrack" /></a>
+  <a href="https://github.com/Ankur-akr/PrepTrack/actions/workflows/ci.yml"><img src="https://github.com/Ankur-akr/PrepTrack/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-818cf8" alt="MIT license" /></a>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#getting-started">Getting started</a> · <a href="#roadmap">Roadmap</a> · <a href="#developer">Developer</a>
+</p>
 
 ## Overview
 
-PrepTrack is a full-stack DSA preparation workspace for students, competitive programmers and coding interview candidates. It brings scattered coding problems, revision lists, practice analytics and personal notes into one user-specific workspace.
+**PrepTrack** is a full-stack coding preparation workspace designed for students, competitive programmers and technical interview candidates. Track problems, build consistent practice habits, organize revisions and understand your recorded preparation progress in one place.
 
-![PrepTrack login artwork](client/public/login-bg.png)
+The redesigned workspace combines **glassmorphism, a responsive bento dashboard and Linear-inspired utility pages**. It emphasizes readable analytics and practical workflows rather than visual clutter.
 
-*Application login artwork.*
+> Build skills. Stay consistent. Consistency compounds.
 
-## Contents
+**Live application:** [preptrack.ankurrai.in](https://preptrack.ankurrai.in) · [Firebase mirror](https://preptrack-c7d42.web.app)
 
-- [Features](#features)
-- [Platform support](#platform-support)
-- [Architecture](#architecture)
-- [LeetCode synchronization](#leetcode-synchronization)
-- [Technology stack](#technology-stack)
-- [Getting started](#getting-started)
-- [API reference](#api-reference)
-- [Data model and security](#data-model-and-security)
-- [Project structure](#project-structure)
-- [Deployment](#deployment)
-- [Verification and troubleshooting](#verification-and-troubleshooting)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [Author and license](#author-and-license)
+This README describes the Week 2.5 development branch; the live deployment may differ until the branch is merged and deployed.
 
 ## Features
 
-| Module | Functionality |
-|---|---|
-| Dashboard | Solved counts, pending revisions, progress charts and practice-pattern insights |
-| Problem tracker | Add, edit and delete problems with platform, difficulty, topic, status and URL |
-| URL assistance | Detect supported platforms and extract titles where supported |
-| LeetCode integration | Import up to 15 recent accepted submissions, enrich metadata and skip duplicates |
-| Revisions | Record revision count and last-revised date |
-| Favourites | Bookmark important problems |
-| Notes | Create, edit and delete personal preparation notes |
-| Authentication | Google sign-in and email/password login and registration |
-| Settings | Save LeetCode username and manage account preferences |
-| Interface | Light and dark themes and protected routes |
+| Workspace | Capabilities |
+| --- | --- |
+| **Dashboard** | Six metrics: total solved, pending revisions, current streak, longest streak, daily target and last seven days |
+| **Practice analytics** | 26-week activity calendar with month labels, weekly chart, difficulty distribution and top topics |
+| **Daily goals** | Set 1–100 problems per day; save the target to your account |
+| **Problem library** | Add, edit, delete and search; filter by platform, topic, difficulty and status; sort and paginate |
+| **LeetCode sync** | Authenticated, user-triggered import of up to 15 recent accepted submissions with metadata and duplicate checks |
+| **Revisions** | Track revision status, revision counts and last-revised date |
+| **Favourites and notes** | Bookmark problems and keep personal preparation notes |
+| **Account** | Google sign-in, email/password registration and login, saved LeetCode handle |
+| **Experience** | Persistent light/dark themes, responsive navigation, skeleton loaders, toast feedback and empty states |
+| **Branding** | Custom SVG logo and favicon, responsive footer and public About Developer page |
 
-Practice insights reflect tracked activity, not a validated assessment of proficiency.
+Streaks and activity are derived from currently tracked solved/revision records using submission, solve or creation dates. Legacy records can be approximate; deleted problems and previous revision events are not represented. Insights are practice-pattern summaries, not a validated measure of mastery.
 
-## Platform support
+## Design system
 
-| Platform | Manual tracking | URL assistance | Submission import |
-|---|---|---|---|
-| LeetCode | Yes | Platform and title | Recent accepted submissions |
-| Codeforces | Yes | Platform | Not implemented |
-| HackerRank | Yes | Platform | Not implemented |
-| GeeksforGeeks | Yes | Platform and title where recognized | Not implemented |
-| Other | Custom entry | Manual details | Not implemented |
+<p align="center"><img src="client/public/brand/logo-icon.svg" width="84" alt="PrepTrack code and progress symbol" /></p>
+
+| Token | Midnight Emerald | Cloud Emerald |
+| --- | --- | --- |
+| Background | `#080D16` | `#F1F5F9` |
+| Surface | `#111827` | `#FFFFFF` |
+| Primary | `#34D399` | `#047857` |
+| Indigo accent | `#A5B4FC` | `#4F46E5` |
+| Text | `#F1F5F9` | `#0F172A` |
+
+Glass surfaces are reserved for the dashboard, navigation, authentication and feedback. Utility pages use solid surfaces for readability. The shared theme respects saved preferences and the system color scheme on first use. See [design documentation](docs/ui-design.md).
 
 ## Architecture
 
-The React SPA uses Firebase directly for authentication and user records. The Express proxy is used for LeetCode integration only.
+The React SPA uses Firebase Authentication and Firestore directly. Express acts as a restricted, authenticated LeetCode integration proxy; it is not the primary database.
 
 ```mermaid
 flowchart LR
-    U[User] --> UI[React and Vite SPA]
+    U[User] --> UI[React workspace]
     H[Firebase Hosting] --> UI
-    UI <-->|Sign in and session| A[Firebase Authentication]
-    UI <-->|User-scoped reads and writes| DB[(Cloud Firestore)]
-    A -.->|Authenticated UID| DB
-    UI <-->|POST /api/leetcode| P[Express proxy]
-    P <-->|Allowlisted GraphQL operations| L[LeetCode]
+    UI <-->|Sign-in and ID token| A[Firebase Auth]
+    UI <-->|UID-scoped CRUD| DB[(Cloud Firestore)]
+    UI -->|Bearer ID token + operation| P[Express on Render]
+    P -->|Verify signature and claims| K[Google signing certificates]
+    P <-->|Allowlisted GraphQL| L[LeetCode]
+    P -->|Submission data| UI
 ```
 
-### User workflow
+### Practice workflow
 
 ```mermaid
 flowchart TD
-    A[Sign in or register] --> B[Dashboard]
-    B --> C[Add problem manually or by URL]
-    B --> D[Sync LeetCode submissions]
-    C --> E[Save tracked problems]
-    D --> E
-    E --> F[Review progress]
-    F --> G[Mark for revision or favourite]
-    G --> H[Revisit and update revision history]
-    H --> F
-    B --> I[Manage personal notes]
+    A[Sign in] --> B[Bento dashboard]
+    B --> C[Add or import problems]
+    C --> D[Track solved problems]
+    D --> E[Activity, streaks and goals]
+    D --> F[Mark for revision]
+    F --> G[Revisit problem]
+    G --> D
+    B --> H[Favourites and notes]
 ```
 
-## LeetCode synchronization
+### LeetCode synchronization
 
-Open **Settings**, enter your LeetCode username and select **Sync Recent Submissions**. The import is user-triggered, not a scheduled background sync.
+Open Settings, save your LeetCode handle, and select **Sync Recent Submissions**.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as React client
-    participant P as Express proxy
-    participant L as LeetCode GraphQL
+    participant C as React
+    participant A as Firebase Auth
+    participant P as Express
+    participant L as LeetCode
     participant F as Firestore
     U->>C: Sync recent submissions
-    C->>P: recentAcSubmissions (limit 15)
-    P->>L: Validated query
+    C->>A: Get ID token
+    A-->>C: ID token
+    C->>P: Bearer token + recentAcSubmissions
+    P->>P: Verify token and validate operation
+    P->>L: GraphQL request
     L-->>P: Accepted submissions
     P-->>C: Submission list
-    C->>F: Read tracked problems
-    loop Each new submission
-        C->>P: questionMeta
-        P->>L: Fetch difficulty and topic tags
-        L-->>P: Metadata
-        P-->>C: Metadata or error
-        C->>F: Save new solved problem
+    C->>F: Read existing problems
+    loop New problem
+        C->>P: Authenticated questionMeta request
+        P->>L: Fetch metadata
+        L-->>P: Difficulty and topic
+        P-->>C: Metadata
+        C->>F: Transactional insert if absent
     end
     C-->>U: Added and skipped counts
 ```
 
-Existing document IDs and platform/title combinations are checked to avoid duplicates and preserve user edits. Missing metadata falls back to Medium / Other, which can be edited. This is not a full-history import; availability depends on LeetCode's upstream service.
+Existing problem IDs and platform/title combinations are checked to preserve user edits. Metadata failures can fall back to Medium / Other. The current web sync is not a full-history importer or background service.
+
+| Platform | Manual tracking | Submission import |
+| --- | --- | --- |
+| LeetCode | Yes | Recent accepted submissions |
+| Codeforces | Yes | Planned |
+| HackerRank | Yes | Planned |
+| GeeksforGeeks | Yes | Planned |
+| Other | Custom entry | Not implemented |
 
 ## Technology stack
 
 | Layer | Technologies |
-|---|---|
+| --- | --- |
 | Frontend | React 19, Vite 8, React Router 7 |
-| UI | Custom CSS, Recharts 3, Lucide React |
+| UI | Custom CSS, SVG, Lucide React, Recharts 3 |
 | Authentication | Firebase Authentication |
-| Persistence | Cloud Firestore |
+| Database | Cloud Firestore |
 | Integration server | Node.js, Express 5, Axios, CORS |
-| Hosting configuration | Firebase Hosting, Render-compatible proxy |
-| Tooling | npm, ESLint, Git |
+| Hosting | Firebase Hosting, Render |
+| Testing & CI | Node test runner, GitHub Actions, npm |
+| Development | Git, ESLint |
 
 ## Getting started
 
 ### Prerequisites
 
-Node.js 22.12+ or a newer supported LTS release, npm, Git and a Firebase project. Firebase CLI is required for deploying rules and hosting.
+Node.js 24 LTS (recommended, matching CI), npm, Git and a Firebase project. Install Firebase CLI if deploying hosting or rules.
 
 ### 1. Clone
 
@@ -150,45 +152,59 @@ git clone https://github.com/Ankur-akr/PrepTrack.git
 cd PrepTrack
 ```
 
+To preview Week 2.5 before merge:
+
+```bash
+git switch --track origin/feature/week-2-ux
+```
+
 ### 2. Configure Firebase
 
-Create your own Firebase project, register a web app, enable Google and Email/Password authentication, and create Firestore. Replace the existing web configuration in [client/src/firebase/config.js](client/src/firebase/config.js) with your own project's configuration. Add authorized domains as needed. Use a separate project for development.
+Create a separate development Firebase project and web app, enable Google and Email/Password providers, create Firestore, and authorize localhost as needed. Replace the web configuration in [client/src/firebase/config.js](client/src/firebase/config.js) with your project's configuration.
 
 ```bash
 npm install -g firebase-tools
 firebase login
 cd client
-firebase use --add
 firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+cd ..
 ```
 
-### 3. Start backend
+Do not deploy development rules to the production project. Validate rule compatibility first.
+
+### 3. Run the backend
 
 From the repository root:
 
 ```bash
 cd server
 npm ci
+npm test
 ```
 
-Windows PowerShell:
-
-```powershell
-$env:ALLOWED_ORIGINS="http://localhost:5173"
-npm start
-```
-
-macOS/Linux:
+Git Bash / macOS / Linux:
 
 ```bash
-ALLOWED_ORIGINS=http://localhost:5173 npm start
+export FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
+export ALLOWED_ORIGINS=http://localhost:5173
+export PORT=5000
+npm run dev
 ```
 
-Check http://localhost:5000/health.
+PowerShell:
 
-### 4. Start frontend
+```powershell
+$env:FIREBASE_PROJECT_ID="YOUR_PROJECT_ID"
+$env:ALLOWED_ORIGINS="http://localhost:5173"
+$env:PORT="5000"
+npm run dev
+```
 
-From the repository root, in a second terminal:
+Check [http://localhost:5000/health](http://localhost:5000/health). Expected JSON: `{"ok":true}`.
+
+### 4. Run the frontend
+
+Open a second terminal from the repository root:
 
 ```bash
 cd client
@@ -202,89 +218,110 @@ VITE_API_URL=http://localhost:5000
 ```
 
 ```bash
+npm test
+npm run build
 npm run dev
 ```
 
-Open http://localhost:5173. The proxy is required only for LeetCode imports.
+Visit [http://localhost:5173](http://localhost:5173).
 
 ### Environment variables
 
-| Variable | Location | Purpose |
-|---|---|---|
-| `VITE_API_URL` | Client | Proxy URL without trailing slash |
-| `PORT` | Server | Defaults to 5000 |
-| `ALLOWED_ORIGINS` | Server | Comma-separated permitted browser origins |
+| Name | Location | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | Client | Proxy base URL without trailing slash |
+| `FIREBASE_PROJECT_ID` | Server | Firebase project matching the client's ID tokens; required for sync |
+| `ALLOWED_ORIGINS` | Server | Comma-separated browser origins |
+| `PORT` | Server | Defaults to 5000 locally; hosting provider may supply it |
 
-Never place private credentials in Vite environment variables; they are included in the client bundle.
+The server reads process environment variables; the example file is a reference, not automatically loaded by the current start script. Never put private credentials in Vite variables or commit service-account keys.
 
 ## API reference
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Returns `{"ok":true}` |
-| POST | `/api/leetcode` | Executes an allowed LeetCode operation |
+| Method | Endpoint | Authentication |
+| --- | --- | --- |
+| GET | `/health` | Public |
+| POST | `/api/leetcode` | Firebase ID token in Authorization header |
 
-Recent submissions request:
+The browser obtains its token with Firebase Auth and sends `Authorization: Bearer <ID_TOKEN>`.
+
+Recent submissions:
 
 ```json
 {"operation":"recentAcSubmissions","variables":{"username":"neetcode","limit":15}}
 ```
 
-Question metadata request:
+Question metadata:
 
 ```json
 {"operation":"questionMeta","variables":{"titleSlug":"two-sum"}}
 ```
 
-Successful responses use a `{"data": ...}` envelope. Invalid requests return 400, rate-limited requests 429, and upstream failures 502. The proxy has a 10-second upstream timeout and a 30-request-per-minute per-IP limit. Standard problem and note CRUD uses the Firebase SDK directly.
+Success response: `{"data": ...}`.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 400 | Invalid operation or input |
+| 401 | Missing, malformed, invalid or expired ID token |
+| 429 | In-memory per-IP rate limit reached |
+| 502 | Upstream LeetCode failure |
+| 503 | Firebase project not configured |
+
+The proxy accepts only predefined operations, limits JSON bodies to 10 KB, uses a 10-second upstream timeout and allows 30 requests per minute per IP.
 
 ## Data model and security
 
 ```text
 users/{uid}
-├── leetcodeHandle, updatedAt
+├── leetcodeHandle, dailyGoal, updatedAt
 ├── problems/{problemId}
 │   ├── title, platform, difficulty, topic, status, url
 │   ├── isFavourite, revisionCount, lastRevised
-│   ├── createdAt, updatedAt (when edited)
+│   ├── createdAt, updatedAt, solvedAt (where available)
 │   └── source, submittedAt (imported records)
 └── notes/{noteId}
-    └── note content, createdAt, updatedAt
+    └── title, content, createdAt, updatedAt
 ```
 
-- React routes require an authenticated session.
-- Included Firestore rules restrict users to their own UID and nested documents when deployed.
-- The proxy validates inputs, restricts GraphQL operations and limits request sizes and frequency.
-- CORS is not authentication. Firebase ID token verification is not yet implemented on the proxy, and rate limiting is in-memory.
-- Never deploy permissive Firestore rules or commit service-account credentials.
+- Protected workspace routes require sign-in; login and About Developer are public.
+- Firestore rules enforce owner-only access and validate supported record fields when deployed.
+- The proxy verifies Firebase ID token signatures and claims using Google's public certificates.
+- Duplicate inserts use transactions; revision counters use atomic increments.
+- CORS restricts browser origins but is not a substitute for authentication.
+
+Current limitations include in-memory IP rate limiting, no token revocation check, no dedicated activity-event history and no migration of pre-existing duplicate records.
 
 ## Project structure
 
 ```text
 PrepTrack/
+├── .github/workflows/ci.yml
 ├── client/
-│   ├── public/                 # Logo, favicon and artwork
+│   ├── public/
+│   │   ├── brand/logo-icon.svg
+│   │   └── favicon.svg
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── dashboard/
-│   │   │   ├── layout/
-│   │   │   └── problems/
-│   │   ├── context/AuthContext.jsx
-│   │   ├── firebase/
-│   │   │   ├── config.js
-│   │   │   ├── services.js
-│   │   │   └── leetcodeSync.js
-│   │   ├── pages/              # Dashboard, Problems, Revisions,
-│   │   │                       # Favourites, Notes, Settings, Login
+│   │   │   ├── layout/          # Navigation and footer
+│   │   │   ├── problems/
+│   │   │   └── ui/              # Logo, toasts, loaders
+│   │   ├── context/             # Authentication and theme
+│   │   ├── firebase/            # Config, CRUD and sync
+│   │   ├── pages/               # Workspace, login, developer
+│   │   ├── styles/workspace.css
+│   │   ├── utils/activity.js
 │   │   ├── App.jsx
 │   │   └── main.jsx
-│   ├── .env.example
+│   ├── test/activity.test.js
 │   ├── firebase.json
-│   ├── firestore.rules
-│   └── package.json
+│   └── firestore.rules
 ├── server/
+│   ├── auth.js
 │   ├── server.js
-│   └── package.json
+│   ├── .env.example
+│   └── test/api.test.js
+├── docs/
 ├── CHANGES.md
 ├── LICENSE
 └── README.md
@@ -294,21 +331,19 @@ PrepTrack/
 
 ### Backend — Render
 
-Create a Node.js web service with these settings:
-
 | Setting | Value |
-|---|---|
+| --- | --- |
 | Root directory | `server` |
 | Build command | `npm ci` |
 | Start command | `npm start` |
 | Health check | `/health` |
-| Environment | `ALLOWED_ORIGINS` set to deployed frontend origins |
+| Environment | `FIREBASE_PROJECT_ID`, `ALLOWED_ORIGINS` |
 
-Use the generated service URL for the frontend. The server reads Render's supplied `PORT`.
+Set the project ID to the Firebase project used by the frontend. Include the precise deployed frontend origins in the allowlist.
 
 ### Frontend — Firebase Hosting
 
-Create `client/.env.production`:
+Create `client/.env.production` with the deployed proxy URL:
 
 ```dotenv
 VITE_API_URL=https://YOUR-SERVICE.onrender.com
@@ -318,52 +353,66 @@ From `client/`:
 
 ```bash
 npm ci
+npm test
 npm run build
-firebase deploy --only firestore:rules,hosting --project YOUR_PROJECT_ID
+firebase deploy --only firestore:rules --project YOUR_PROJECT_ID
+firebase deploy --only hosting --project YOUR_PROJECT_ID
 ```
 
-The hosting configuration serves `dist/` and rewrites SPA routes to `index.html`. Add the deployed domain to Firebase authorized domains and the proxy allowlist.
+Test updated rules in a development project first; deploy compatible rules before enabling the new goal and solve-date fields. Firebase Hosting serves `dist/` and rewrites SPA routes to `index.html`. Coordinate frontend and backend releases: older frontends do not send the required token.
 
-## Verification and troubleshooting
+The developer page expects the optional local asset `client/public/brand/developer.webp`; it displays initials if absent. Add the approved photograph before deployment if desired.
 
-From `client/`:
+## Testing and troubleshooting
 
-```bash
-npm run lint
-npm run build
-```
+CI installs dependencies, runs client activity tests and backend API tests, and builds the frontend. Manual acceptance checks should cover authentication, CRUD, revision updates, goal persistence, themes, mobile layouts, developer page, and repeated sync.
 
-Suggested smoke tests: sign in, add/edit a problem, toggle a favourite, mark a revision, create a note, import LeetCode submissions twice, and verify user-data isolation with two accounts.
-
-| Symptom | Check |
-|---|---|
-| Missing or insufficient permissions | Authentication, Firebase project and deployed rules |
+| Symptom | Resolution |
+| --- | --- |
+| Vite not recognized | Run `npm ci` in client and use a supported Node version |
+| Authentication required | Check that the deployed bundle sends the Authorization header; rebuild and redeploy the correct frontend |
+| Invalid or expired token | Sign in again; verify Firebase project ID and backend token configuration |
+| Authentication not configured | Set server `FIREBASE_PROJECT_ID` |
+| Missing permissions | Verify UID, Firebase project and deployed Firestore rules |
+| CORS error | Match the exact origin in `ALLOWED_ORIGINS` |
 | Sync server not configured | Set `VITE_API_URL` and restart or rebuild |
-| CORS error | Match frontend origin exactly in `ALLOWED_ORIGINS` |
-| HTTP 429 | Wait for rate-limit window to reset |
-| HTTP 502 | Check proxy logs and LeetCode availability |
-| Unexpected empty dashboard | Check logs and Firestore rules; current read helpers can return empty arrays on errors |
+| 429 / 502 | Check rate limit or upstream service and proxy logs |
+| White screen | Inspect browser console and run the production build before deployment |
 
 ## Roadmap
 
-Potential improvements, not currently or fully implemented:
+| Phase | Scope | Status |
+| --- | --- | --- |
+| Week 1 | Security, data consistency, CI and repository hygiene | Implemented |
+| Week 2 | Dashboard, goals, activity, filters and responsive UX | Implemented |
+| Week 2.5 | Premium UI, logo, favicon, footer and developer page | Implemented on development branch |
+| Week 3 | Spaced repetition, confidence ratings, due/overdue queues | Planned |
+| Week 4 | DSA roadmaps and richer notes | Planned |
+| Weeks 5–6 | Recommendations, AI assistance and integrations | Planned |
+| Weeks 7–8 | Interview preparation and product expansion | Planned |
 
-- Full-history LeetCode imports and additional platform integrations.
-- Scheduled synchronization and server-side Firebase token verification.
-- Daily streaks, weekly goals and overdue revision reminders.
-- Improved error states and automated integration tests.
-- Personalized recommendations and browser extension support.
-
-See [CHANGES.md](CHANGES.md) for earlier fixes and known limitations.
+See [Week 1](docs/week-1.md), [Week 2](docs/week-2.md), [UI design](docs/ui-design.md) and [earlier changes](CHANGES.md). Planned functionality is not part of the current release.
 
 ## Contributing
 
-Fork the repository, create a feature branch, make focused changes, run available checks and submit a pull request. Include reproduction steps for bugs without sharing private credentials.
+Fork the repository, create a focused feature branch, run the tests and production build, and open a pull request. Report reproducible bugs through [GitHub Issues](https://github.com/Ankur-akr/PrepTrack/issues). Remove tokens and personal data from logs before sharing.
 
-## Author and license
+## Developer
 
-Developed by **[Ankur Rai](https://github.com/Ankur-akr)** — B.Tech CSE, Uttaranchal University.
+**Ankur Kumar Rai** — Full Stack Developer · Computer Science Student, Uttaranchal University.
 
-Licensed under the [MIT License](LICENSE). If PrepTrack helps your preparation, consider starring the repository.
+[GitHub](https://github.com/Ankur-akr) · [LinkedIn](https://www.linkedin.com/in/ankur-akr) · [APEX GRID](https://apex-grid-six.vercel.app/) · [Bulk Email Sender](https://github.com/Ankur-akr/bulk-email-sender-v2.0)
 
-<p align="center"><strong>Every problem solved is a step forward.</strong></p>
+The app includes a public developer profile at `/about-developer`.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <img src="client/public/brand/logo-icon.svg" width="38" alt="PrepTrack" /><br/>
+  <strong>Consistency compounds.</strong><br/>
+  Designed &amp; engineered by Ankur Kumar Rai
+</p>
