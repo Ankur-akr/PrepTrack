@@ -1,0 +1,2 @@
+# Week 1 deployment notes
+Set FIREBASE_PROJECT_ID=preptrack-c7d42 on the backend and configure ALLOWED_ORIGINS. Deploy backend and client together; old clients cannot sync against the secured endpoint. The backend validates Firebase ID token signatures and claims with Google's public keys; it does not check revocation. Existing problem IDs are retained; legacy duplicates may need a migration. Run npm ci and npm test in server, npm ci and npm run build in client. Do not deploy rules before testing existing records in an emulator.

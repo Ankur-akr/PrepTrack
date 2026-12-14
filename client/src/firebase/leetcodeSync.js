@@ -1,5 +1,5 @@
-import { collection, doc, getDocs, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from './config';
+import { collection, doc, getDocs, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { db, auth } from './config';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -8,9 +8,11 @@ async function callProxy(operation, variables) {
     throw new Error('Sync server is not configured. Set VITE_API_URL and rebuild.');
   }
 
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw new Error('Sign in before syncing.');
   const res = await fetch(`${API_URL}/api/leetcode`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ operation, variables }),
   });
 
@@ -73,7 +75,10 @@ export async function syncLeetCodeSubmissions(userId, handle) {
       metaFallbacks += 1;
     }
 
-    await setDoc(doc(db, 'users', userId, 'problems', docId), {
+    const inserted = await runTransaction(db, async transaction => {
+      const ref = doc(db, 'users', userId, 'problems', docId);
+      if ((await transaction.get(ref)).exists()) return false;
+      transaction.set(ref, {
       title: sub.title,
       platform: 'LeetCode',
       difficulty,
@@ -86,7 +91,10 @@ export async function syncLeetCodeSubmissions(userId, handle) {
       createdAt: serverTimestamp(),
       lastRevised: serverTimestamp(),
       revisionCount: 0,
+      });
+      return true;
     });
+    if (!inserted) { skipped += 1; continue; }
 
     existingIds.add(docId);
     existingTitles.add(titleKey);

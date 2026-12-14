@@ -9,6 +9,7 @@ const Dashboard = () => {
   const { currentUser } = useAuth();
   const [problems, setProblems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const fetchProblems = async () => {
@@ -18,6 +19,7 @@ const Dashboard = () => {
         setProblems(data);
       } catch (error) {
         console.error("Failed to fetch problems", error);
+        setLoadError(true);
       } finally {
         setIsLoading(false);
       }
@@ -43,6 +45,8 @@ const Dashboard = () => {
       </div>
     );
   }
+
+  if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
   return (
     <div className="content-wrapper">

@@ -10,6 +10,7 @@ const Favourites = () => {
   const [problems, setProblems] = useState([]);
   const [editingProblem, setEditingProblem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [showFilters, setShowFilters] = useState(false);
   const [difficultyFilter, setDifficultyFilter] = useState('All');
@@ -23,6 +24,7 @@ const Favourites = () => {
         setProblems(data);
       } catch (error) {
         console.error("Failed to fetch problems", error);
+        setLoadError(true);
       } finally {
         setIsLoading(false);
       }
@@ -81,6 +83,8 @@ const Favourites = () => {
     return p.isFavourite === true && matchesSearch && matchesDifficulty && matchesStatus;
   });
 
+  if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
+
   return (
     <div className="content-wrapper">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
@@ -138,7 +142,8 @@ const Favourites = () => {
               >
                 <option value="All">All</option>
                 <option value="Solved">Solved</option>
-                <option value="Unsolved">Unsolved</option>
+                <option value="Pending">Pending</option>
+                <option value="Revision">Needs Revision</option>
               </select>
             </div>
           </div>

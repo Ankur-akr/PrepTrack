@@ -1,18 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in user can read and write only their own data
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function nonempty(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function validProblem(d) {
+      return d.keys().hasAll(['title','platform','topic','difficulty','status','url','isFavourite','revisionCount','createdAt','lastRevised'])
+        && d.keys().hasOnly(['title','platform','topic','difficulty','status','url','isFavourite','revisionCount','createdAt','lastRevised','updatedAt','source','submittedAt'])
+        && nonempty(d.title, 300) && nonempty(d.platform, 100) && nonempty(d.topic, 150)
+        && d.difficulty in ['Easy','Medium','Hard']
+        && d.status in ['Solved','Revision','Pending','Unsolved']
+        && d.url is string && d.url.size() <= 2048
+        && (d.url == '' || d.url.matches('https?://.*'))
+        && d.isFavourite is bool && d.revisionCount is int && d.revisionCount >= 0
+        && d.createdAt is timestamp && d.lastRevised is timestamp
+        && (!('updatedAt' in d) || d.updatedAt is timestamp)
+        && (!('source' in d) || d.source == 'leetcode-sync')
+        && (!('submittedAt' in d) || d.submittedAt is number);
     }
-
-    // Deny everything else
-    match /{document=**} {
-      allow read, write: if false;
+    function validNote(d) {
+      return d.keys().hasAll(['title','content','createdAt','updatedAt'])
+        && d.keys().hasOnly(['title','content','createdAt','updatedAt'])
+        && nonempty(d.title, 300) && d.content is string && d.content.size() <= 50000
+        && d.createdAt is timestamp && d.updatedAt is timestamp;
+    }
+    match /users/{uid} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['leetcodeHandle','updatedAt'])
+        && request.resource.data.leetcodeHandle is string
+        && request.resource.data.leetcodeHandle.size() <= 39
+        && request.resource.data.updatedAt is timestamp;
+      match /problems/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validProblem(request.resource.data);
+      }
+      match /notes/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validNote(request.resource.data);
+      }
     }
   }
 }

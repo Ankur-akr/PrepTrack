@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
+const { requireAuth } = require('./auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -88,9 +89,9 @@ const OPERATIONS = {
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
-app.post('/api/leetcode', rateLimit, async (req, res) => {
+app.post('/api/leetcode', rateLimit, requireAuth, async (req, res) => {
   const { operation, variables } = req.body || {};
-  const op = OPERATIONS[operation];
+  const op = Object.hasOwn(OPERATIONS, operation) ? OPERATIONS[operation] : null;
 
   if (!op || !variables || typeof variables !== 'object' || !op.validate(variables)) {
     return res.status(400).json({ error: 'Invalid request' });
@@ -122,6 +123,8 @@ app.post('/api/leetcode', rateLimit, async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
   console.log(`Proxy running on port ${PORT}. Allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
 });
+
+module.exports = app;
