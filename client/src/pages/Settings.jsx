@@ -23,7 +23,7 @@ const Settings = () => {
         }
       }
     };
-    loadPreferences();
+    loadPreferences().catch(() => setSaveMessage('Failed to load preferences.'));
   }, [currentUser]);
 
   const handleSavePreferences = async () => {

@@ -10,6 +10,7 @@ const Revisions = () => {
   const [problems, setProblems] = useState([]);
   const [editingProblem, setEditingProblem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [showFilters, setShowFilters] = useState(false);
   const [difficultyFilter, setDifficultyFilter] = useState('All');
@@ -22,6 +23,7 @@ const Revisions = () => {
         setProblems(data);
       } catch (error) {
         console.error("Failed to fetch problems", error);
+        setLoadError(true);
       } finally {
         setIsLoading(false);
       }
@@ -37,7 +39,7 @@ const Revisions = () => {
     const problem = problems.find(p => p.id === problemId);
     const currentCount = problem?.revisionCount || 0;
     try {
-      await markRevision(currentUser.uid, problemId, currentCount);
+      await markRevision(currentUser.uid, problemId);
       setProblems(problems.map(p => p.id === problemId
         ? { ...p, status: 'Solved', revisionCount: currentCount + 1, lastRevised: new Date() }
         : p));
@@ -80,6 +82,8 @@ const Revisions = () => {
     const matchesDifficulty = difficultyFilter === 'All' || p.difficulty === difficultyFilter;
     return p.status === 'Revision' && matchesSearch && matchesDifficulty;
   });
+
+  if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
   return (
     <div className="content-wrapper">

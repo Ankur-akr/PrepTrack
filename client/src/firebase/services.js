@@ -10,6 +10,8 @@ import {
   query, 
   where, 
   serverTimestamp,
+  increment,
+  runTransaction,
   orderBy
 } from "firebase/firestore";
 import { db } from "./config";
@@ -26,7 +28,7 @@ export const getUserPreferences = async (userId) => {
     return null;
   } catch (error) {
     console.error("Error getting user preferences: ", error);
-    return null;
+    throw error;
   }
 };
 
@@ -62,12 +64,18 @@ export const addProblem = async (userId, problemData) => {
       throw new Error("This problem already exists in your tracker.");
     }
 
-    const docRef = await addDoc(problemsRef, {
+    const slug = (() => { try { const u = new URL(problemData.url); return u.hostname === 'leetcode.com' || u.hostname === 'www.leetcode.com' ? /^\/problems\/([a-z0-9-]+)/.exec(u.pathname)?.[1] : null; } catch { return null; } })();
+    const key = slug && problemData.platform === 'LeetCode' ? 'leetcode_' + slug : 'manual_' + encodeURIComponent(problemData.platform.trim().toLowerCase() + '|' + problemData.title.trim().toLowerCase());
+    const docRef = doc(problemsRef, key);
+    await runTransaction(db, async transaction => {
+      if ((await transaction.get(docRef)).exists()) throw new Error('This problem already exists in your tracker.');
+      transaction.set(docRef, {
       ...problemData,
       isFavourite: false,
       createdAt: serverTimestamp(),
       lastRevised: serverTimestamp(),
       revisionCount: 0
+      });
     });
     return { id: docRef.id, isFavourite: false, ...problemData };
   } catch (error) {
@@ -88,8 +96,7 @@ export const getUserProblems = async (userId) => {
     }));
   } catch (error) {
     console.error("Error getting problems: ", error);
-    // Return empty array on error (especially useful if running with placeholder config)
-    return [];
+    throw error;
   }
 };
 
@@ -118,11 +125,11 @@ export const deleteProblem = async (userId, problemId) => {
   }
 };
 
-export const markRevision = async (userId, problemId, currentCount) => {
+export const markRevision = async (userId, problemId) => {
   try {
     const problemRef = doc(db, "users", userId, "problems", problemId);
     await updateDoc(problemRef, {
-      revisionCount: currentCount + 1,
+      revisionCount: increment(1),
       lastRevised: serverTimestamp(),
       status: "Solved"
     });
@@ -162,7 +169,7 @@ export const getUserNotes = async (userId) => {
     }));
   } catch (error) {
     console.error("Error getting notes: ", error);
-    return [];
+    throw error;
   }
 };
 

@@ -7,6 +7,7 @@ const Notes = () => {
   const { currentUser } = useAuth();
   const [notes, setNotes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,6 +26,7 @@ const Notes = () => {
         setNotes(data);
       } catch (error) {
         console.error("Failed to fetch notes", error);
+        setLoadError(true);
       } finally {
         setIsLoading(false);
       }

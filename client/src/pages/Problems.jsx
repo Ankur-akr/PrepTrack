@@ -12,6 +12,7 @@ const Problems = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProblem, setEditingProblem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [showFilters, setShowFilters] = useState(false);
   const [difficultyFilter, setDifficultyFilter] = useState('All');
@@ -25,6 +26,7 @@ const Problems = () => {
         setProblems(data);
       } catch (error) {
         console.error("Failed to fetch problems", error);
+        setLoadError(true);
       } finally {
         setIsLoading(false);
       }
@@ -86,6 +88,8 @@ const Problems = () => {
     const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
     return matchesSearch && matchesDifficulty && matchesStatus;
   });
+
+  if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
   return (
     <div className="content-wrapper">
