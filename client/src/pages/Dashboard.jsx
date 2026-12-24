@@ -1,3 +1,5 @@
+import { reviewQueue } from '../utils/revisions';
+import useToday from '../utils/useToday';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import ActivityOverview from '../components/dashboard/ActivityOverview';
@@ -36,16 +38,16 @@ const Dashboard = () => {
     fetchProblems();
   }, [currentUser]);
 
-  // Calculate stats based on real data
+  const today = useToday();
   const stats = useMemo(() => {
     const totalSolved = problems.filter(p => ['Solved','Revision'].includes(p.status)).length;
-    const revisionsPending = problems.filter(p => p.status === 'Revision').length;
+    const revisionsPending = reviewQueue(problems, today).filter(row => row.group !== 'Upcoming').length;
     
     return {
       totalSolved,
       revisionsPending
     };
-  }, [problems]);
+  }, [problems, today]);
 
   if (isLoading) return <div className="content-wrapper"><Skeleton rows={6}/></div>;
 
@@ -59,7 +61,7 @@ const Dashboard = () => {
       <ProgressCharts problems={problems.filter(p=>['Solved','Revision'].includes(p.status))} />
       
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
-        <InsightsCard problems={problems} />
+        <InsightsCard problems={problems} dueCount={stats.revisionsPending} />
       </div>
     </div>
   );

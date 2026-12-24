@@ -1,6 +1,6 @@
 import { Lightbulb, TrendingUp, AlertTriangle } from 'lucide-react';
 
-const InsightsCard = ({ problems = [] }) => {
+const InsightsCard = ({ problems = [], dueCount = 0 }) => {
   const generateInsights = () => {
     if (problems.length === 0) {
       return [{
@@ -13,11 +13,10 @@ const InsightsCard = ({ problems = [] }) => {
     let id = 1;
 
     // Check revision
-    const needsRevision = problems.filter(p => p.status === 'Revision');
-    if (needsRevision.length > 0) {
+    if (dueCount > 0) {
       insights.push({
         id: id++, type: 'warning', icon: AlertTriangle, color: 'var(--danger)',
-        text: `You have ${needsRevision.length} problems marked for revision.`
+        text: `Ready for review today · ${dueCount}`
       });
     }
 

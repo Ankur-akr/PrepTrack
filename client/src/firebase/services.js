@@ -1,3 +1,4 @@
+import { reviewUpdate } from '../utils/revisions.js';
 import { 
   collection, 
   addDoc, 
@@ -9,7 +10,7 @@ import {
   setDoc,
   query, 
   serverTimestamp,
-  increment,
+  deleteField,
   runTransaction,
   orderBy
 } from "firebase/firestore";
@@ -99,7 +100,23 @@ export const getUserProblems = async (userId) => {
 export const updateProblemStatus = async (userId, problemId, updates) => {
   try {
     const problemRef = doc(db, "users", userId, "problems", problemId);
-    await runTransaction(db, async tx=>{const snapshot=await tx.get(problemRef);if(!snapshot.exists())throw new Error('Problem not found');const old=snapshot.data();tx.update(problemRef,{...updates,...(updates.status==='Solved'&&!['Solved','Revision'].includes(old.status)&&!old.solvedAt?{solvedAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()});});
+    await runTransaction(db, async tx => {
+      const snapshot = await tx.get(problemRef);
+      if (!snapshot.exists()) throw new Error('Problem not found');
+      const old = snapshot.data();
+      const changes = { ...updates, updatedAt: serverTimestamp() };
+      if (updates.status && updates.status !== old.status) {
+        if (['Solved', 'Revision'].includes(updates.status) &&
+            !['Solved', 'Revision'].includes(old.status) && !old.solvedAt) {
+          changes.solvedAt = serverTimestamp();
+        }
+        if (old.reviewDays) {
+          changes.reviewDays = deleteField();
+          changes.confidence = deleteField();
+        }
+      }
+      tx.update(problemRef, changes);
+    });
     return true;
   } catch (error) {
     console.error("Error updating problem: ", error);
@@ -118,19 +135,20 @@ export const deleteProblem = async (userId, problemId) => {
   }
 };
 
-export const markRevision = async (userId, problemId) => {
-  try {
-    const problemRef = doc(db, "users", userId, "problems", problemId);
-    await updateDoc(problemRef, {
-      revisionCount: increment(1),
-      lastRevised: serverTimestamp(),
-      status: "Solved"
-    });
-    return true;
-  } catch (error) {
-    console.error("Error updating revision: ", error);
-    throw error;
-  }
+export const markRevision = async (userId, problem, rating) => {
+  const ref = doc(db, 'users', userId, 'problems', problem.id);
+  return runTransaction(db, async tx => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error('Problem not found');
+    const changes = reviewUpdate(snapshot.data(), problem.revisionCount, rating, new Date());
+    const update = { ...changes, lastRevised: serverTimestamp(), updatedAt: serverTimestamp() };
+    if (rating === 'Done' && snapshot.data().reviewDays) {
+      update.reviewDays = deleteField();
+      update.confidence = deleteField();
+    }
+    tx.update(ref, update);
+    return changes;
+  });
 };
 
 // --- Notes Services ---

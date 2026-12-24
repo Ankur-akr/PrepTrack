@@ -22,7 +22,7 @@ The redesigned workspace combines **glassmorphism, a responsive bento dashboard 
 
 **Live application:** [preptrack.ankurrai.in](https://preptrack.ankurrai.in) · [Firebase mirror](https://preptrack-c7d42.web.app)
 
-This README describes the Week 2.5 development branch; the live deployment may differ until the branch is merged and deployed.
+This README describes the Week 3 development branch; the live deployment may differ until the branch is merged and deployed.
 
 ## Features
 
@@ -33,7 +33,7 @@ This README describes the Week 2.5 development branch; the live deployment may d
 | **Daily goals** | Set 1–100 problems per day; save the target to your account |
 | **Problem library** | Add, edit, delete and search; filter by platform, topic, difficulty and status; sort and paginate |
 | **LeetCode sync** | Authenticated, user-triggered import of up to 15 recent accepted submissions with metadata and duplicate checks |
-| **Revisions** | Track revision status, revision counts and last-revised date |
+| **Revisions** | Review overdue and due problems, rate recall and preview upcoming reviews |
 | **Favourites and notes** | Bookmark problems and keep personal preparation notes |
 | **Account** | Google sign-in, email/password registration and login, saved LeetCode handle |
 | **Experience** | Persistent light/dark themes, responsive navigation, skeleton loaders, toast feedback and empty states |
@@ -152,10 +152,10 @@ git clone https://github.com/Ankur-akr/PrepTrack.git
 cd PrepTrack
 ```
 
-To preview Week 2.5 before merge:
+To preview Week 3 before merge:
 
 ```bash
-git switch --track origin/feature/week-2-ux
+git switch --track origin/feature/week-3-revisions
 ```
 
 ### 2. Configure Firebase
@@ -276,7 +276,7 @@ users/{uid}
 ├── leetcodeHandle, dailyGoal, updatedAt
 ├── problems/{problemId}
 │   ├── title, platform, difficulty, topic, status, url
-│   ├── isFavourite, revisionCount, lastRevised
+│   ├── isFavourite, revisionCount, lastRevised, reviewDays?, confidence?
 │   ├── createdAt, updatedAt, solvedAt (where available)
 │   └── source, submittedAt (imported records)
 └── notes/{noteId}
@@ -286,7 +286,7 @@ users/{uid}
 - Protected workspace routes require sign-in; login and About Developer are public.
 - Firestore rules enforce owner-only access and validate supported record fields when deployed.
 - The proxy verifies Firebase ID token signatures and claims using Google's public certificates.
-- Duplicate inserts use transactions; revision counters use atomic increments.
+- Duplicate inserts use transactions; review transactions reject stale revision counts.
 - CORS restricts browser origins but is not a substitute for authentication.
 
 Current limitations include in-memory IP rate limiting, no token revocation check, no dedicated activity-event history and no migration of pre-existing duplicate records.
@@ -365,7 +365,7 @@ The developer page expects the optional local asset `client/public/brand/develop
 
 ## Testing and troubleshooting
 
-CI installs dependencies, runs client activity tests and backend API tests, and builds the frontend. Manual acceptance checks should cover authentication, CRUD, revision updates, goal persistence, themes, mobile layouts, developer page, and repeated sync.
+CI installs dependencies, runs client activity and scheduling tests and backend API tests, and builds the frontend. Manual acceptance checks should cover authentication, CRUD, revision updates, goal persistence, themes, mobile layouts, developer page, and repeated sync.
 
 | Symptom | Resolution |
 | --- | --- |
@@ -379,14 +379,29 @@ CI installs dependencies, runs client activity tests and backend API tests, and 
 | 429 / 502 | Check rate limit or upstream service and proxy logs |
 | White screen | Inspect browser console and run the production build before deployment |
 
+## Week 3 revisions
+
+Choose **Needs Revision** on a problem to make it due today. **All due** includes overdue problems first, followed by today’s reviews. **Upcoming** shows scheduled problems. The dashboard counts only reviews due now.
+
+| Recall | Next review |
+| --- | --- |
+| Again | Tomorrow |
+| Good | At least 3 days, doubling the last interval |
+| Easy | At least 7 days, tripling the last interval |
+| Done | Count the review, mark solved and stop scheduling |
+
+Intervals use local calendar days and stop growing at 90 days. Existing revision entries start due immediately. Changing a problem out of revision clears the schedule.
+
+**Release order** — Review and deploy the updated Firestore rules before merging the frontend. From `client`, use `firebase deploy --only firestore:rules --project preptrack-c7d42` after comparing with the live rules. Hosting CI does not publish rules. Without the new rules, saving a rating fails.
+
 ## Roadmap
 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | Week 1 | Security, data consistency, CI and repository hygiene | Implemented |
 | Week 2 | Dashboard, goals, activity, filters and responsive UX | Implemented |
-| Week 2.5 | Premium UI, logo, favicon, footer and developer page | Implemented on development branch |
-| Week 3 | Spaced repetition, confidence ratings, due/overdue queues | Planned |
+| Week 2.5 | Premium UI, logo, favicon, footer and developer page | Implemented |
+| Week 3 | Spaced repetition, confidence ratings, due/overdue queues | Implemented on development branch |
 | Week 4 | DSA roadmaps and richer notes | Planned |
 | Weeks 5–6 | Recommendations, AI assistance and integrations | Planned |
 | Weeks 7–8 | Interview preparation and product expansion | Planned |

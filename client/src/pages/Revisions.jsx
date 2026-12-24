@@ -1,7 +1,9 @@
+import { intervalDays, ratings, reviewQueue } from '../utils/revisions';
+import useToday from '../utils/useToday';
 import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
-import { Search, ExternalLink, Filter, Edit2, CheckCircle, Star } from 'lucide-react';
+import { Search, ExternalLink, Filter, Edit2, Star } from 'lucide-react';
 import EditProblemModal from '../components/problems/EditProblemModal';
 import { useAuth } from '../context/AuthContext';
 import { getUserProblems, updateProblemStatus, markRevision } from '../firebase/services';
@@ -38,16 +40,22 @@ const Revisions = () => {
     setProblems(old=>old.map(p=>p.id===updatedProblem.id?updatedProblem:p)); notify('Problem updated');
   };
 
-  const handleMarkSolved = async (problemId) => {
-    const problem = problems.find(p => p.id === problemId);
-    const currentCount = problem?.revisionCount || 0;
+  const today = useToday();
+  const [queue, setQueue] = useState('Due');
+  const [saving, setSaving] = useState(null);
+
+  const recordReview = async (problem, rating) => {
+    if (saving) return;
+    setSaving(problem.id);
     try {
-      await markRevision(currentUser.uid, problemId); notify('Revision recorded');
-      setProblems(problems.map(p => p.id === problemId
-        ? { ...p, status: 'Solved', revisionCount: currentCount + 1, lastRevised: new Date() }
-        : p));
+      const changes = await markRevision(currentUser.uid, problem, rating);
+      setProblems(old => old.map(p => p.id === problem.id ? { ...p, ...changes } : p));
+      notify(rating === 'Done' ? 'Revision complete' :
+        'Next review in ' + changes.reviewDays + (changes.reviewDays === 1 ? ' day' : ' days'));
     } catch (error) {
-      notify("Failed to update status: " + error.message,'error');
+      notify('Could not save review. ' + error.message, 'error');
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -79,12 +87,20 @@ const Revisions = () => {
     }
   };
 
-  const filteredProblems = problems.filter(p => {
+  const matches = reviewQueue(problems, today).filter(({ problem: p }) => {
     const matchesSearch = String(p.title||'').toLowerCase().includes(searchTerm.toLowerCase()) || 
                           String(p.topic||'').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDifficulty = difficultyFilter === 'All' || p.difficulty === difficultyFilter;
-    return p.status === 'Revision' && matchesSearch && matchesDifficulty;
+    return matchesSearch && matchesDifficulty;
   });
+
+  const queues = {
+    Due: matches.filter(row => row.group !== 'Upcoming'),
+    Overdue: matches.filter(row => row.group === 'Overdue'),
+    Today: matches.filter(row => row.group === 'Today'),
+    Upcoming: matches.filter(row => row.group === 'Upcoming'),
+  };
+  const filteredProblems = queues[queue];
 
   if (loadError) return <div className="content-wrapper" role="alert">Unable to load your data. <button className="btn btn-outline" onClick={() => window.location.reload()}>Retry</button></div>;
 
@@ -93,7 +109,7 @@ const Revisions = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div>
           <h2 style={{ fontSize: '2rem' }}>Revisions</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>Review problems that need your attention.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Rate your recall to schedule another review. Choose Done to mark a problem solved.</p>
         </div>
       </div>
 
@@ -103,7 +119,7 @@ const Revisions = () => {
             <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
             <input 
               type="text" 
-              placeholder="Search pending revisions..." 
+              placeholder="Search revisions..." 
               className="form-input"
               style={{ paddingLeft: '2.5rem', backgroundColor: 'var(--bg-primary)' }}
               value={searchTerm}
@@ -119,6 +135,15 @@ const Revisions = () => {
           </button>
         </div>
 
+        <div role="group" aria-label="Review schedule" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {Object.entries(queues).map(([name, rows]) => (
+            <button key={name} aria-pressed={queue === name}
+              className={'btn ' + (queue === name ? 'btn-primary' : 'btn-outline')}
+              onClick={() => setQueue(name)}>
+              {name === 'Due' ? 'All due' : name} · {rows.length}
+            </button>
+          ))}
+        </div>
         {showFilters && (
           <div style={{ display: 'flex', gap: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -148,7 +173,7 @@ const Revisions = () => {
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Platform</th>
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Difficulty</th>
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Topic</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Actions</th>
+                <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Recall and actions</th>
               </tr>
             </thead>
             <tbody>
@@ -159,10 +184,14 @@ const Revisions = () => {
                   </td>
                 </tr>
               ) : filteredProblems.length > 0 ? (
-                filteredProblems.map((problem) => (
+                filteredProblems.map(({problem, due, group}) => (
                   <tr key={problem.id} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} className="table-row">
                     <td style={{ padding: '1rem', fontWeight: 500 }}>
                       {problem.title}
+                      <div style={{ fontSize: '0.85rem', color: group === 'Overdue' ? 'var(--danger)' : 'var(--text-secondary)' }}>
+                        {group} · {due.toLocaleDateString()} · Reviews {problem.revisionCount}
+                        {problem.confidence && ' · ' + problem.confidence}
+                      </div>
                     </td>
                     <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{problem.platform}</td>
                     <td style={{ padding: '1rem' }}>
@@ -189,6 +218,18 @@ const Revisions = () => {
                       </span>
                     </td>
                     <td style={{ padding: '1rem' }}>
+                      {group !== 'Upcoming' && (
+                        <div role="group" aria-label={'Review ' + problem.title}
+                          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem', minWidth: '13rem' }}>
+                          {[...ratings, 'Done'].map(rating => (
+                            <button key={rating} className="btn btn-outline" disabled={!!saving}
+                              style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
+                              onClick={() => recordReview(problem, rating)}>
+                              {rating}{rating !== 'Done' && ' · ' + intervalDays(problem.reviewDays ?? 0, rating) + 'd'}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                         <button 
                           onClick={() => handleToggleFavourite(problem)}
@@ -199,15 +240,7 @@ const Revisions = () => {
                           <Star size={18} fill={problem.isFavourite ? 'var(--warning)' : 'none'} />
                         </button>
                         <button 
-                          onClick={() => handleMarkSolved(problem.id)}
-                          style={{ background: 'transparent', color: 'var(--success)', cursor: 'pointer', padding: '0.25rem' }}
-                          title="Mark as Solved"
-                          className="hover:text-success"
-                        >
-                          <CheckCircle size={18} />
-                        </button>
-                        <button 
-                          onClick={() => setEditingProblem(problem)}
+                          disabled={saving === problem.id} onClick={() => setEditingProblem(problem)}
                           style={{ background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
                           title="Edit Problem"
                           className="hover:text-accent"
@@ -228,7 +261,9 @@ const Revisions = () => {
               ) : (
                 <tr>
                   <td colSpan="5" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    No pending revisions! You're all caught up.
+                    {searchTerm || difficultyFilter !== 'All' ? 'No matching reviews in this queue.' :
+                      queue === 'Due' ? 'All caught up. Mark a problem as Needs Revision to add it here.' :
+                      'No reviews in this queue.'}
                   </td>
                 </tr>
               )}
