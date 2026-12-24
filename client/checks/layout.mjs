@@ -8,7 +8,7 @@ let browser;
 try {
   await server.listen();
   browser = await chromium.launch({ channel: 'chrome' });
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'light' });
   page.setDefaultTimeout(12000);
   page.on('pageerror', err => console.error(err.message));
   await page.route('**/*', route => {
@@ -45,9 +45,23 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       path + ' overflows at ' + page.viewportSize().width);
   }
+  async function checkPalette(theme) {
+    await page.locator('html[data-theme="' + theme + '"]').waitFor();
+    const colors = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return ['--bg-primary','--bg-secondary','--text-primary','--accent-primary'].map(
+        key => style.getPropertyValue(key).trim()
+      );
+    });
+    assert.deepEqual(colors, theme === 'dark'
+      ? ['#09090b','#141416','#fafafa','#34d399']
+      : ['#f1f5f9','#ffffff','#0f172a','#047857']);
+  }
+
   for (const width of [320, 390, 600, 844, 1440]) {
     await page.setViewportSize({ width, height: width === 844 ? 390 : 672 });
     await visit('/login', '.auth-card');
+    await checkPalette('light');
     for (const mode of ['login', 'signup']) {
       if (mode === 'signup') await page.getByText('Sign up here').click();
       const toggle = page.locator('.auth-theme');
@@ -55,8 +69,18 @@ try {
       const card = await page.locator('.auth-card').boundingBox();
       assert.ok(button.height >= 44 && button.y + button.height <= card.y, mode + ' overlap at ' + width);
       await toggle.click();
+      await checkPalette(mode === 'login' ? 'dark' : 'light');
     }
+    // Exercise the dark workspace on both mobile and desktop, including reloads.
+    const dark = width === 390 || width === 1440;
+    if (dark) await page.locator('.auth-theme').click();
+    await checkPalette(dark ? 'dark' : 'light');
     await visit('/', '.focus-panel');
+    await checkPalette(dark ? 'dark' : 'light');
+    if (dark) {
+      const surface = await page.locator('.bento-stat').first().evaluate(el => getComputedStyle(el).backgroundColor);
+      assert.equal(surface, 'rgba(20, 20, 22, 0.9)');
+    }
     await page.getByText('Compare weeks').click();
     await page.keyboard.press('Control+k');
     await page.getByLabel('Find an action').fill('search');
@@ -94,7 +118,12 @@ try {
     await visit('/notes', 'h2');
     await visit('/settings', 'h2');
     await visit('/about-developer', '.developer-hero');
-    console.log('Layout passed at', width);
+    if (dark) {
+      await visit('/login', '.auth-theme');
+      await page.locator('.auth-theme').click();
+      await checkPalette('light');
+    }
+    console.log('Layout passed at', width, dark ? 'dark' : 'light');
   }
 } finally {
   await browser?.close();
