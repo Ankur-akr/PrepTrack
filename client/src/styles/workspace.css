@@ -96,11 +96,23 @@ select {color:var(--text-primary);background:var(--bg-secondary);}
 .auth-left {background:none;display:none;padding:clamp(2rem,5vw,6rem);flex-direction:column;justify-content:center;gap:1.25rem;}
 .auth-left h1 {font-size:clamp(2.5rem,5vw,4.8rem);line-height:1.05;max-width:12ch;}
 .auth-left p {max-width:38ch;color:var(--text-secondary);font-size:1.1rem;}
-.auth-right {background:none;min-width:0;}
-.auth-card {max-width:440px;padding:clamp(1.5rem,4vw,2.75rem);border-radius:24px;}
+.auth-right {
+  background: none;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+.auth-card {margin-block:auto;max-width:440px;padding:clamp(1.5rem,4vw,2.75rem);border-radius:24px;}
 .auth-card .btn {width:100%;}
 .auth-brand {display:flex;align-items:center;justify-content:center;gap:.5rem;color:var(--accent-primary);font-size:1.15rem;font-weight:750;margin-bottom:1.4rem;}
-.auth-theme {position:absolute;top:1rem;right:1rem;}
+.auth-theme {
+  align-self: flex-end;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
 .auth-feature {display:flex;align-items:center;gap:.75rem;color:var(--text-secondary);font-size:.9rem;}
 .toast-message {border-left:4px solid var(--success);}
 .toast-error {border-left-color:var(--danger);}
