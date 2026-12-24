@@ -30,3 +30,11 @@ test('review moves to upcoming, blocks duplicate submissions and can finish', ()
   assert.deepEqual(reviewQueue([done], today), []);
   assert.throws(() => reviewUpdate(done, 2, 'Again', today));
 });
+
+test('missing counts start at zero without allowing stale replays', () => {
+  const old = { status: 'Revision' };
+  const first = reviewUpdate(old, undefined, 'Again', today);
+  assert.equal(first.revisionCount, 1);
+  assert.throws(() => reviewUpdate({...old, ...first}, undefined, 'Again', today));
+  assert.throws(() => reviewUpdate(p, 1, 'Done', today));
+});
