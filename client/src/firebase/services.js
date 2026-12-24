@@ -74,7 +74,7 @@ export const addProblem = async (userId, problemData) => {
       revisionCount: 0
       });
     });
-    return { id: docRef.id, isFavourite: false, ...problemData };
+    return { ...problemData, id: docRef.id, isFavourite: false, revisionCount: 0, createdAt: new Date(), lastRevised: new Date() };
   } catch (error) {
     console.error("Error adding problem: ", error);
     throw error;

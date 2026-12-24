@@ -28,8 +28,11 @@ try {
         id:'1', title:'Longest Consecutive Sequence', topic:'Array', platform:'LeetCode',
         status:'Revision', difficulty:'Medium', isFavourite:true, revisionCount:0, createdAt:new Date()
       }]}
-      export function addProblem(){} export function updateProblemStatus(){} export function deleteProblem(){}
-      export function updateUserPreferences(){} export function markRevision(){}
+      export async function addProblem(uid, data){return {...data,id:'2',revisionCount:0}} export function updateProblemStatus(){} export function deleteProblem(){}
+      export function updateUserPreferences(){} export async function markRevision(uid, problem, rating){
+        if (rating === 'Done') return {status:'Solved',revisionCount:problem.revisionCount+1};
+        return {confidence:rating,reviewDays:3,lastRevised:new Date(),revisionCount:problem.revisionCount+1};
+      }
       export function addNote(){} export function updateNote(){} export function deleteNote(){}
     `);
     return route.continue();
@@ -63,6 +66,22 @@ try {
       const bounds = await page.locator('.table-row').first().boundingBox();
       assert.ok(bounds.x + bounds.width <= width + 1, path + ' clipped at ' + width);
     }
+    await visit('/revisions', '.table-row');
+    const add = page.getByRole('button', {name:'Add revision', exact:true});
+    await add.click();
+    await page.getByText('New problem', {exact:true}).click();
+    await page.locator('input[name=title]').fill('Valid Sudoku');
+    await page.getByText('Save revision', {exact:true}).click();
+    const sudoku = page.locator('.table-row').filter({hasText:'Valid Sudoku'});
+    await sudoku.getByText(/Good · 3d/).click();
+    await page.getByRole('button', {name:/Upcoming · 1/}).click();
+    await sudoku.getByText(/Reviews 1/).waitFor();
+    await sudoku.getByText('Done', {exact:true}).click();
+    await sudoku.waitFor({state:'detached'});
+    await add.click();
+    await page.getByLabel('Existing problem').selectOption('2');
+    await page.getByText('Add to today').click();
+    await sudoku.getByText(/Good · 3d/).waitFor();
     if (width <= 700) {
       await page.locator('.bottom-nav').getByLabel('Add problem').click();
       await page.getByText('Add New Problem').waitFor();

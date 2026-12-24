@@ -1,10 +1,11 @@
+import AddProblemModal from '../components/problems/AddProblemModal';
 import { Link } from 'react-router-dom';
 import { intervalDays, ratings, reviewQueue } from '../utils/revisions';
 import useToday from '../utils/useToday';
 import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
-import { Search, ExternalLink, Filter, Edit2, Star } from 'lucide-react';
+import { Plus, Search, ExternalLink, Filter, Edit2, Star } from 'lucide-react';
 import EditProblemModal from '../components/problems/EditProblemModal';
 import { useAuth } from '../context/AuthContext';
 import { getUserProblems, updateProblemStatus, markRevision } from '../firebase/services';
@@ -44,6 +45,35 @@ const Revisions = () => {
   const today = useToday();
   const [queue, setQueue] = useState('Due');
   const [saving, setSaving] = useState(null);
+
+  const [adding, setAdding] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [selectedId, setSelectedId] = useState('');
+  const candidates = problems.filter(p => p.status !== 'Revision');
+
+  function showAdded(problem) {
+    setProblems(old => [problem, ...old.filter(p => p.id !== problem.id)]);
+    setQueue('Due');
+    setSearchTerm('');
+    setDifficultyFilter('All');
+    setAdding(false);
+    setSelectedId('');
+    notify('Added to today’s revisions');
+  }
+
+  async function addExisting() {
+    const problem = candidates.find(p => p.id === selectedId);
+    if (!problem || saving) return;
+    setSaving(problem.id);
+    try {
+      await updateProblemStatus(currentUser.uid, problem.id, { status: 'Revision' });
+      showAdded({ ...problem, status: 'Revision', reviewDays: undefined, confidence: undefined });
+    } catch (error) {
+      notify('Could not add revision. ' + error.message, 'error');
+    } finally {
+      setSaving(null);
+    }
+  }
 
   const recordReview = async (problem, rating) => {
     if (saving) return;
@@ -107,12 +137,36 @@ const Revisions = () => {
 
   return (
     <div className="content-wrapper">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
         <div>
           <h2 style={{ fontSize: '2rem' }}>Revisions</h2>
           <p style={{ color: 'var(--text-secondary)' }}>Rate your recall to schedule another review. Choose Done to mark a problem solved.</p>
         </div>
+        <button className="btn btn-accent" disabled={isLoading || !!saving}
+          aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          <Plus size={18}/> Add revision
+        </button>
       </div>
+
+      {adding && (
+        <section className="glass" aria-label="Add a revision"
+          style={{ display: 'flex', alignItems: 'center', gap: '.75rem', flexWrap: 'wrap', padding: '1rem', marginBottom: '1rem' }}>
+          {candidates.length > 0 && <>
+            <select aria-label="Existing problem" className="form-input" style={{ flex: '1 1 15rem', minWidth: 0 }}
+              value={selectedId} disabled={!!saving} onChange={event => setSelectedId(event.target.value)}>
+              <option value="">Choose an existing problem</option>
+              {candidates.map(p => <option key={p.id} value={p.id}>{p.title} · {p.platform}</option>)}
+            </select>
+            <button className="btn btn-accent" disabled={!selectedId || !!saving} onClick={addExisting}>
+              Add to today
+            </button>
+          </>}
+          <button className="btn btn-outline" disabled={!!saving} onClick={() => setCreating(true)}>
+            New problem
+          </button>
+        </section>
+      )}
+      {creating && <AddProblemModal revision isOpen onClose={() => setCreating(false)} onAdd={showAdded}/>}
 
       <div className="glass" style={{ padding: '1rem', borderRadius: 'var(--radius-lg)', marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
@@ -190,7 +244,7 @@ const Revisions = () => {
                     <td style={{ padding: '1rem', fontWeight: 500 }}>
                       {problem.title}
                       <div style={{ fontSize: '0.85rem', color: group === 'Overdue' ? 'var(--danger)' : 'var(--text-secondary)' }}>
-                        <span className="due-badge" data-group={group}>{group}</span> · {due.toLocaleDateString()} · Reviews {problem.revisionCount}
+                        <span className="due-badge" data-group={group}>{group}</span> · {due.toLocaleDateString()} · Reviews {problem.revisionCount ?? 0}
                         {problem.confidence && ' · ' + problem.confidence}
                       </div>
                     </td>
@@ -219,18 +273,16 @@ const Revisions = () => {
                       </span>
                     </td>
                     <td style={{ padding: '1rem' }}>
-                      {group !== 'Upcoming' && (
-                        <div role="group" aria-label={'Review ' + problem.title}
+                      <div role="group" aria-label={'Review ' + problem.title}
                           style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem', minWidth: '13rem' }}>
-                          {[...ratings, 'Done'].map(rating => (
+                          {(group === 'Upcoming' ? ['Done'] : [...ratings, 'Done']).map(rating => (
                             <button data-rating={rating} key={rating} className="btn btn-outline" disabled={!!saving}
                               style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                               onClick={() => recordReview(problem, rating)}>
                               {rating}{rating !== 'Done' && ' · ' + intervalDays(problem.reviewDays ?? 0, rating) + 'd'}
                             </button>
                           ))}
-                        </div>
-                      )}
+                      </div>
                       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                         <button 
                           onClick={() => handleToggleFavourite(problem)}
@@ -263,7 +315,7 @@ const Revisions = () => {
                 <tr>
                   <td colSpan="5" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
                     {searchTerm || difficultyFilter !== 'All' ? 'No matching reviews in this queue.' :
-                      queue === 'Due' ? 'All caught up. Mark a problem as Needs Revision to add it here.' :
+                      queue === 'Due' ? 'All caught up. Use Add revision to schedule another problem.' :
                       'No reviews in this queue.'}
                     <div className="empty-action"><Link to="/problems" className="btn btn-outline">Browse problems</Link></div>
                   </td>

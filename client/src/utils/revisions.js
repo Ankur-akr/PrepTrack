@@ -24,8 +24,8 @@ export function reviewQueue(problems, today) {
   }).sort((a, b) => a.due - b.due);
 }
 
-export function reviewUpdate(problem, expectedCount, rating, now) {
-  if (problem.status !== 'Revision' || problem.revisionCount !== expectedCount) {
+export function reviewUpdate(problem, expectedCount = 0, rating, now) {
+  if (problem.status !== 'Revision' || (problem.revisionCount ?? 0) !== expectedCount) {
     throw new Error('This problem changed. Refresh the page before reviewing again.');
   }
   const changes = { revisionCount: expectedCount + 1, lastRevised: now };

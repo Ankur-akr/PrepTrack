@@ -3,14 +3,14 @@ import { X, Link as LinkIcon, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { addProblem } from '../../firebase/services';
 
-const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
+const AddProblemModal = ({ isOpen, onClose, onAdd, revision = false }) => {
   const { currentUser } = useAuth();
   const [formData, setFormData] = useState({
     title: '',
     platform: 'LeetCode',
     difficulty: 'Easy',
     topic: 'Array',
-    status: 'Solved',
+    status: revision ? 'Revision' : 'Solved',
     url: ''
   });
   const [customPlatform, setCustomPlatform] = useState('');
@@ -81,7 +81,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
       const newProblem = await addProblem(currentUser.uid, finalData);
       onAdd(newProblem);
       setFormData({
-        title: '', platform: 'LeetCode', difficulty: 'Easy', topic: 'Array', status: 'Solved', url: ''
+        title: '', platform: 'LeetCode', difficulty: 'Easy', topic: 'Array', status: revision ? 'Revision' : 'Solved', url: ''
       });
       setCustomPlatform('');
       setCustomTopic('');
@@ -94,7 +94,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Add problem" style={{
+    <div role="dialog" aria-modal="true" aria-label={revision ? 'Add revision' : 'Add problem'} style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -115,7 +115,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
           <X size={20} />
         </button>
 
-        <h3 style={{ marginBottom: '1.5rem', fontSize: '1.5rem' }}>Add New Problem</h3>
+        <h3 style={{ marginBottom: '1.5rem', fontSize: '1.5rem' }}>{revision ? 'Add new revision' : 'Add New Problem'}</h3>
 
         {error && <div style={{ color: 'var(--danger)', marginBottom: '1rem', fontSize: '0.9rem' }}>{error}</div>}
 
@@ -153,7 +153,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '1rem' }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Platform</label>
               <select name="platform" className="form-input" value={formData.platform} onChange={handleChange} style={{ marginBottom: formData.platform === 'Other' ? '0.5rem' : '0' }}>
@@ -184,7 +184,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '1rem' }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Topic</label>
               <select name="topic" className="form-input" value={formData.topic} onChange={handleChange} style={{ marginBottom: formData.topic === 'Other' ? '0.5rem' : '0' }}>
@@ -211,7 +211,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Status</label>
-              <select name="status" className="form-input" value={formData.status} onChange={handleChange}>
+              <select disabled={revision} name="status" className="form-input" value={formData.status} onChange={handleChange}>
                 <option value="Solved">Solved</option>
                 <option value="Revision">Needs Revision</option>
                 <option value="Pending">Pending</option>
@@ -220,7 +220,7 @@ const AddProblemModal = ({ isOpen, onClose, onAdd }) => {
           </div>
 
           <button type="submit" className="btn btn-primary" style={{ marginTop: '1rem' }} disabled={isSubmitting}>
-            {isSubmitting ? 'Adding...' : <><Plus size={18} /> Add Problem</>}
+            {isSubmitting ? 'Adding...' : <><Plus size={18} /> {revision ? 'Save revision' : 'Add Problem'}</>}
           </button>
         </form>
       </div>
