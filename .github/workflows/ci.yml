@@ -92,3 +92,22 @@ jobs:
           projectId: preptrack-c7d42
           channelId: live
           entryPoint: client
+
+  revision-rules:
+    name: Verify revision rules
+    needs: [client, server, revision-writes]
+    # Only the first main push after Week 3.5 may migrate the reviewed rules.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == '6fec44a4f8c9fab68f2a769950eda473e1acfeeb'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix "$RUNNER_TEMP/rules" --ignore-scripts --no-audit --no-fund firebase-admin@13.4.0
+      - name: Compare prior and current Firestore rules and verify release
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PREPTRACK_C7D42 }}
+        run: NODE_PATH="$RUNNER_TEMP/rules/node_modules" node client/checks/release-revision-rules.cjs
