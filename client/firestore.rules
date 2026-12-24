@@ -3,12 +3,35 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function owner(uid) { return request.auth != null && request.auth.uid == uid; }
     function nonempty(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function validSchedule(d) {
+      return (!('reviewDays' in d) && !('confidence' in d))
+        || (d.status == 'Revision' && d.keys().hasAll(['reviewDays', 'confidence'])
+          && d.reviewDays is int && d.reviewDays >= 1 && d.reviewDays <= 90
+          && d.confidence in ['Again','Good','Easy']);
+    }
+    // Keep older import metadata untouched. Only a review or enrollment can use
+    // this path, and both still require the document owner's identity.
+    function reviewChange(before, after) {
+      let fields = after.diff(before).affectedKeys();
+      let count = before.get('revisionCount', 0);
+      return after.get('updatedAt', null) == request.time && validSchedule(after) && (
+        (before.status == 'Revision'
+          && fields.hasOnly(['revisionCount','lastRevised','updatedAt','status','reviewDays','confidence'])
+          && after.lastRevised == request.time
+          && after.revisionCount is int && after.revisionCount >= 1
+          && after.revisionCount == (count == null ? 0 : count) + 1
+          && (after.status == 'Solved' || (after.status == 'Revision' && 'reviewDays' in after)))
+        || (before.status in ['Solved','Pending','Unsolved']
+          && after.status == 'Revision'
+          && fields.hasOnly(['status','updatedAt','solvedAt','reviewDays','confidence'])
+          && !('reviewDays' in after)
+          && (!fields.hasAny(['solvedAt']) || (before.get('solvedAt', null) == null && after.solvedAt == request.time)))
+      );
+    }
     function validProblem(d) {
       return d.keys().hasAll(['title','platform','topic','difficulty','status','url','isFavourite','revisionCount','createdAt','lastRevised'])
         && d.keys().hasOnly(['title','platform','topic','difficulty','status','url','isFavourite','revisionCount','createdAt','lastRevised','updatedAt','source','submittedAt','solvedAt','reviewDays','confidence'])
-        && ((!('reviewDays' in d) && !('confidence' in d))
-          || (d.status == 'Revision' && d.reviewDays is int && d.reviewDays >= 1
-            && d.reviewDays <= 90 && d.confidence in ['Again','Good','Easy']))
+        && validSchedule(d)
         && nonempty(d.title, 300) && nonempty(d.platform, 100) && nonempty(d.topic, 150)
         && d.difficulty in ['Easy','Medium','Hard']
         && d.status in ['Solved','Revision','Pending','Unsolved']
@@ -36,7 +59,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
       match /problems/{id} {
         allow read, delete: if owner(uid);
-        allow create, update: if owner(uid) && validProblem(request.resource.data);
+        allow create: if owner(uid) && validProblem(request.resource.data);
+        allow update: if owner(uid) && (reviewChange(resource.data, request.resource.data)
+          || validProblem(request.resource.data));
       }
       match /notes/{id} {
         allow read, delete: if owner(uid);
