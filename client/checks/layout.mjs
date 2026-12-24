@@ -18,7 +18,7 @@ try {
     if (pathname.endsWith('/context/AuthContext.jsx')) return js(`
       export const AuthProvider = ({children}) => children;
       export const useAuth = () => ({currentUser:user});
-      const user = {uid:'fixture', email:'test@example.org', displayName:'Sam'};
+      const user = {async getIdToken(force) {if (force) window.refreshed = true;}, uid:'fixture', email:'test@example.org', displayName:'Sam'};
     `);
     if (pathname.endsWith('/firebase/leetcodeSync.js')) return js('export function syncLeetCodeSubmissions(){}');
     if (pathname.endsWith('/firebase/services.js')) return js(`
@@ -30,6 +30,7 @@ try {
       }]}
       export async function addProblem(uid, data){return {...data,id:'2',revisionCount:0}} export function updateProblemStatus(){} export function deleteProblem(){}
       export function updateUserPreferences(){} export async function markRevision(uid, problem, rating){
+        if (!window.refreshed) throw Object.assign(new Error('Expired session'),{code:'permission-denied'});
         if (rating === 'Done') return {status:'Solved',revisionCount:problem.revisionCount+1};
         return {confidence:rating,reviewDays:3,lastRevised:new Date(),revisionCount:problem.revisionCount+1};
       }

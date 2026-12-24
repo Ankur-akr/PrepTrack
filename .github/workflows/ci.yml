@@ -96,8 +96,8 @@ jobs:
   revision-rules:
     name: Verify revision rules
     needs: [client, server, revision-writes]
-    # Only the first main push after Week 3.5 may migrate the reviewed rules.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == '6fec44a4f8c9fab68f2a769950eda473e1acfeeb'
+    # Only the first main push after revision UI repair may migrate the reviewed rules.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before == 'c6922d89597986d84e36c98c97fac6db89636541'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

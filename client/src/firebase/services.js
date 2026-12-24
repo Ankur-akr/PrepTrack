@@ -88,8 +88,8 @@ export const getUserProblems = async (userId) => {
     const querySnapshot = await getDocs(q);
     
     return querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
+      ...doc.data(),
+      id: doc.id
     }));
   } catch (error) {
     console.error("Error getting problems: ", error);
@@ -110,7 +110,7 @@ export const updateProblemStatus = async (userId, problemId, updates) => {
             !['Solved', 'Revision'].includes(old.status) && !old.solvedAt) {
           changes.solvedAt = serverTimestamp();
         }
-        if (old.reviewDays) {
+        if ('reviewDays' in old || 'confidence' in old) {
           changes.reviewDays = deleteField();
           changes.confidence = deleteField();
         }
@@ -140,9 +140,9 @@ export const markRevision = async (userId, problem, rating) => {
   return runTransaction(db, async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) throw new Error('Problem not found');
-    const changes = reviewUpdate(snapshot.data(), problem.revisionCount, rating, new Date());
+    const changes = reviewUpdate(snapshot.data(), problem.revisionCount ?? 0, rating, new Date());
     const update = { ...changes, lastRevised: serverTimestamp(), updatedAt: serverTimestamp() };
-    if (rating === 'Done' && snapshot.data().reviewDays) {
+    if (rating === 'Done') {
       update.reviewDays = deleteField();
       update.confidence = deleteField();
     }

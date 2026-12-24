@@ -4,8 +4,8 @@ const {readFileSync} = require('node:fs');
 const {initializeApp, cert} = require('firebase-admin/app');
 const {getSecurityRules} = require('firebase-admin/security-rules');
 
-const previous = '80f40cdc66bf7dbc9734025c715cb68018ed40421bf8217495c427b0a6c551e4';
-const target = '86638e0e38bce0c7252aa2c2bd307157870ea189156e30bc6115b6f6f7b24857';
+const previous = '86638e0e38bce0c7252aa2c2bd307157870ea189156e30bc6115b6f6f7b24857';
+const target = '82ee35bda063039bfa744dfc28a557fb46edf44980e34c4328075f5ad656a335';
 function digest(source) {
   return createHash('sha256').update(source.replaceAll('\r\n','\n').trimEnd() + '\n').digest('hex');
 }
@@ -28,10 +28,10 @@ async function release() {
     process.exitCode = 1;
     return;
   }
-  console.log('Confirmed previous rules exclude confidence and reviewDays.');
+  console.log('Confirmed previous rules require full document validation on review.');
   await rules.releaseFirestoreRulesetFromSource(source);
   if (await active() !== target) throw new Error('Readback mismatch');
-  console.log('Verified live revision rules after release.');
+  console.log('Verified live rules for legacy reviews after release.');
 }
 release().catch(error => {
   console.error('Cannot verify revision rules:', error.code || 'configuration or readback error');

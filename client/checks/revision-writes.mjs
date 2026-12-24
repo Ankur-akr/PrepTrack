@@ -21,7 +21,7 @@ try {
       return next(specifier, context);
     },
   });
-  const {addProblem, markRevision, updateProblemStatus} = await import('../src/firebase/services.js');
+  const {addProblem, markRevision, updateProblemStatus, getUserProblems} = await import('../src/firebase/services.js');
   hooks.deregister();
   const item = await addProblem('owner', {
     title:'Valid Sudoku', topic:'Array', platform:'LeetCode', difficulty:'Medium', status:'Revision', url:'',
@@ -61,9 +61,43 @@ try {
     await setDoc(doc(ctx.firestore(), legacyPath), imported);
   });
   const original = { ...imported, id: 'imported' };
-  await assert.rejects(markRevision('owner', original, 'Good'), {code: 'permission-denied'});
-  await assert.rejects(markRevision('owner', original, 'Done'), {code: 'permission-denied'});
-  console.log('Reproduced permission-denied for Good and Done on imported record');
+  const patch = {
+    revisionCount: 1, lastRevised: serverTimestamp(), updatedAt: serverTimestamp(),
+    reviewDays: 3, confidence: 'Good',
+  };
+  await assertFails(setDoc(doc(owner, 'users/owner/problems/new-invalid'), imported));
+  await assertFails(updateDoc(legacy, {...patch, legacyId:'changed'}));
+  await assertFails(updateDoc(legacy, {...patch, title:'changed'}));
+  await assertFails(updateDoc(legacy, {...patch, revisionCount:5}));
+  await assertFails(updateDoc(legacy, {...patch, confidence:'invalid'}));
+  await assertFails(updateDoc(legacy, {...patch, reviewDays:91}));
+  await assertFails(updateDoc(doc(env.authenticatedContext('other').firestore(), legacyPath), patch));
+  await markRevision('owner', original, 'Good');
+  const scheduled = (await getDoc(legacy)).data();
+  assert.equal(scheduled.reviewDays, 3);
+  assert.equal(scheduled.legacyId, '36');
+  await markRevision('owner', {...scheduled, id:'imported'}, 'Done');
+  assert.equal((await getDoc(legacy)).data().status, 'Solved');
+  await updateProblemStatus('owner', 'imported', {status:'Revision'});
+  const again = (await getDoc(legacy)).data();
+  assert.equal(again.status, 'Revision');
+  assert.equal(again.revisionCount, 2);
+  assert.equal(again.source, 'extension');
+
+  const partial = 'users/owner/problems/partial';
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), partial), {
+      id: 'outdated', title:'Partial record', createdAt:new Date(), status:'Revision',
+    });
+  });
+  const row = (await getUserProblems('owner')).find(p => p.title === 'Partial record');
+  assert.equal(row.id, 'partial');
+  await markRevision('owner', row, 'Easy');
+  const saved = (await getDoc(doc(owner, partial))).data();
+  assert.equal(saved.revisionCount, 1);
+  assert.equal(saved.reviewDays, 7);
+  assert.equal(saved.id, 'outdated');
+  console.log('Legacy enrollment, scheduling, completion, preservation and denial tests passed');
   console.log('Revision writes, readback, duplicate protection and ownership passed');
 } finally {
   await env.cleanup();

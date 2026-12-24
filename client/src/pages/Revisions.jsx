@@ -61,12 +61,23 @@ const Revisions = () => {
     notify('Added to today’s revisions');
   }
 
+  async function saveWithSession(write) {
+    try {
+      return await write();
+    } catch (error) {
+      if (error.code !== 'permission-denied') throw error;
+      // Retry only a rejected operation, never an ambiguous network failure.
+      await currentUser.getIdToken(true);
+      return write();
+    }
+  }
+
   async function addExisting() {
     const problem = candidates.find(p => p.id === selectedId);
     if (!problem || saving) return;
     setSaving(problem.id);
     try {
-      await updateProblemStatus(currentUser.uid, problem.id, { status: 'Revision' });
+      await saveWithSession(() => updateProblemStatus(currentUser.uid, problem.id, { status: 'Revision' }));
       showAdded({ ...problem, status: 'Revision', reviewDays: undefined, confidence: undefined });
     } catch (error) {
       notify('Could not add revision. ' + error.message, 'error');
@@ -79,7 +90,7 @@ const Revisions = () => {
     if (saving) return;
     setSaving(problem.id);
     try {
-      const changes = await markRevision(currentUser.uid, problem, rating);
+      const changes = await saveWithSession(() => markRevision(currentUser.uid, problem, rating));
       setProblems(old => old.map(p => p.id === problem.id ? { ...p, ...changes } : p));
       notify(rating === 'Done' ? 'Revision complete' :
         'Next review in ' + changes.reviewDays + (changes.reviewDays === 1 ? ' day' : ' days'));
