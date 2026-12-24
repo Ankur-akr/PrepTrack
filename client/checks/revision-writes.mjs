@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run with the Firestore emulator');
 const env = await initializeTestEnvironment({
@@ -49,6 +49,21 @@ try {
   assert.equal(done.confidence, undefined);
   await updateProblemStatus('owner', item.id, {status:'Revision'});
   assert.equal((await read()).status, 'Revision');
+  const legacyPath = 'users/owner/problems/imported';
+  const legacy = doc(owner, legacyPath);
+  const imported = {
+    title: 'Valid Sudoku', status: 'Revision', platform: 'LeetCode',
+    difficulty: 'Medium', topic: 'Array', revisionCount: 0,
+    isFavourite: true, createdAt: new Date(), lastRevised: new Date(),
+    url: 'https://leetcode.com/problems/valid-sudoku/', source: 'extension', legacyId: '36',
+  };
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), legacyPath), imported);
+  });
+  const original = { ...imported, id: 'imported' };
+  await assert.rejects(markRevision('owner', original, 'Good'), {code: 'permission-denied'});
+  await assert.rejects(markRevision('owner', original, 'Done'), {code: 'permission-denied'});
+  console.log('Reproduced permission-denied for Good and Done on imported record');
   console.log('Revision writes, readback, duplicate protection and ownership passed');
 } finally {
   await env.cleanup();
