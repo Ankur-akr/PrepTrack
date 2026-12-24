@@ -2,9 +2,9 @@ import { useState } from 'react';
 import BrandMark from '../ui/BrandMark';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { LogOut, Sun, Moon, Menu, X, Code2, LayoutDashboard, ListChecks, RotateCcw, Star, NotebookPen, Settings } from 'lucide-react';
+import { LogOut, Sun, Moon, Menu, X, Search, LayoutDashboard, ListChecks, RotateCcw, Star, NotebookPen, Settings } from 'lucide-react';
 
-const Navbar = ({ theme, toggleTheme }) => {
+const Navbar = ({ theme, toggleTheme, onActions }) => {
   const { logout, currentUser } = useAuth();
   const navigate = useNavigate();
 
@@ -54,6 +54,10 @@ const Navbar = ({ theme, toggleTheme }) => {
         </div>
 
         <div className="navbar-right">
+          <button className="quick-trigger" onClick={() => { closeMenu(); onActions(); }}
+            aria-label="Quick actions" aria-keyshortcuts="Control+k Meta+k">
+            <Search size={16}/><kbd>Ctrl K</kbd>
+          </button>
           <button className="btn-logout" onClick={toggleTheme} aria-label="Toggle theme" title="Toggle Theme">
             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
           </button>

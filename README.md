@@ -22,7 +22,8 @@ The redesigned workspace combines **glassmorphism, a responsive bento dashboard 
 
 **Live application:** [preptrack.ankurrai.in](https://preptrack.ankurrai.in) · [Firebase mirror](https://preptrack-c7d42.web.app)
 
-This README describes the Week 3 development branch; the live deployment may differ until the branch is merged and deployed.
+**Week 3.5** adds a daily focus panel, a seven-day comparison, mobile navigation and compact problem cards. Use **Ctrl + K** or **⌘ + K** for quick actions, or tap **More** on mobile.
+
 
 ## Features
 
@@ -150,12 +151,6 @@ Node.js 24 LTS (recommended, matching CI), npm, Git and a Firebase project. Inst
 ```bash
 git clone https://github.com/Ankur-akr/PrepTrack.git
 cd PrepTrack
-```
-
-To preview Week 3 before merge:
-
-```bash
-git switch --track origin/feature/week-3-revisions
 ```
 
 ### 2. Configure Firebase
@@ -401,7 +396,8 @@ Intervals use local calendar days and stop growing at 90 days. Existing revision
 | Week 1 | Security, data consistency, CI and repository hygiene | Implemented |
 | Week 2 | Dashboard, goals, activity, filters and responsive UX | Implemented |
 | Week 2.5 | Premium UI, logo, favicon, footer and developer page | Implemented |
-| Week 3 | Spaced repetition, confidence ratings, due/overdue queues | Implemented on development branch |
+| Week 3 | Spaced repetition, confidence ratings, due/overdue queues | Implemented |
+| Week 3.5 | Mobile cards, quick actions, daily focus and weekly comparisons | Implemented |
 | Week 4 | DSA roadmaps and richer notes | Planned |
 | Weeks 5–6 | Recommendations, AI assistance and integrations | Planned |
 | Weeks 7–8 | Interview preparation and product expansion | Planned |

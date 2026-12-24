@@ -1,8 +1,9 @@
 import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { asDate } from '../utils/activity';
-import { useState, useEffect } from 'react';
-import { Search, Plus, ExternalLink, Filter, Edit2, Trash2, Star } from 'lucide-react';
+import usePageAction from '../utils/usePageAction';
+import { useRef, useState, useEffect } from 'react';
+import { ListChecks, Search, Plus, ExternalLink, Filter, Edit2, Trash2, Star } from 'lucide-react';
 import AddProblemModal from '../components/problems/AddProblemModal';
 import EditProblemModal from '../components/problems/EditProblemModal';
 import { useAuth } from '../context/AuthContext';
@@ -19,6 +20,8 @@ const Problems = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [problems, setProblems] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const search = useRef(null);
+  usePageAction(() => setIsModalOpen(true), search);
   const [editingProblem, setEditingProblem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -122,7 +125,7 @@ const Problems = () => {
             <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
             <input 
               type="text" 
-              placeholder="Search problems..." 
+              ref={search} aria-label="Search problems" placeholder="Search problems..." 
               className="form-input"
               style={{ paddingLeft: '2.5rem', backgroundColor: 'var(--bg-primary)' }}
               value={searchTerm}
@@ -280,7 +283,13 @@ const Problems = () => {
               ) : (
                 <tr>
                   <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    {problems.length ? "No matching problems. Try resetting filters." : "No problems yet. Add your first problem!"}
+                    <div className="empty-action">
+                      <ListChecks size={32}/>
+                      {problems.length ? 'No matching problems.' : 'Start tracking your practice.'}
+                      <button className="btn btn-accent" onClick={problems.length ? resetFilters : () => setIsModalOpen(true)}>
+                        {problems.length ? 'Reset filters' : 'Add your first problem'}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )}

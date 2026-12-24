@@ -49,7 +49,7 @@ const ProgressCharts = ({ problems = [] }) => {
         <div style={{ height: '300px' }}>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart><text x="50%" y="47%" textAnchor="middle" fill="var(--text-primary)" fontSize="25" fontWeight="700">{problems.length}</text><text x="50%" y="55%" textAnchor="middle" fill="var(--text-secondary)" fontSize="12">Solved</text>
-              <Pie
+              <Pie isAnimationActive={false}
                 data={difficultyData}
                 cx="50%"
                 cy="50%"
@@ -90,7 +90,7 @@ const ProgressCharts = ({ problems = [] }) => {
                 cursor={{ fill: 'var(--bg-tertiary)' }}
                 contentStyle={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderRadius: 'var(--radius-md)' }}
               />
-              <Bar dataKey="value" fill="var(--accent-primary)" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="value" fill="var(--accent-primary)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

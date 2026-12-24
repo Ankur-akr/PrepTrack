@@ -69,7 +69,7 @@ const Settings = () => {
         <p style={{ color: 'var(--text-secondary)' }}>Manage integrations and account preferences.</p>
       </div>
 
-      <div style={{ display: 'grid', gap: '2rem', maxWidth: '800px' }}>
+      <div className="settings-panels" style={{ display: "grid", gap: "2rem", maxWidth: "800px" }}>
         
         {/* Account Info */}
         <div className="glass" style={{ padding: '2rem', borderRadius: 'var(--radius-xl)' }}>
@@ -144,4 +144,3 @@ const Settings = () => {
 };
 
 export default Settings;
-

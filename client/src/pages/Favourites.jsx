@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
@@ -155,7 +156,7 @@ const Favourites = () => {
 
       <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table className="problem-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-tertiary)' }}>
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Title</th>
@@ -260,7 +261,10 @@ const Favourites = () => {
               ) : (
                 <tr>
                   <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-                    No favourite problems yet. Click the star icon on any problem to add it here!
+                    <div className="empty-action"><Star size={32}/>
+                      {problems.some(p => p.isFavourite) ? 'No favourites match these filters.' : 'Star a problem to save it here.'}
+                      <Link to="/problems" className="btn btn-outline">Browse problems</Link>
+                    </div>
                   </td>
                 </tr>
               )}

@@ -26,5 +26,10 @@ export function activitySummary(problems, now = new Date()) {
   let cursor=counts.has(today)?now:dayOffset(now,-1);
   while(counts.has(dateKey(cursor))) { current++; cursor=dayOffset(cursor,-1); }
   const week=Array.from({length:7},(_,i)=>{const d=dayOffset(now,i-6);return {day:d.toLocaleDateString(undefined,{weekday:'short'}),count:counts.get(dateKey(d))||0};});
-  return {counts,current,longest,today:counts.get(today)||0,week,weeklyTotal:week.reduce((sum,d)=>sum+d.count,0)};
+  const previousTotal = week.reduce((total, day, i) => {
+    const previousCount = counts.get(dateKey(dayOffset(now, i - 13))) || 0;
+    day.previous = previousCount;
+    return total + previousCount;
+  }, 0);
+  return {previousTotal,counts,current,longest,today:counts.get(today)||0,week,weeklyTotal:week.reduce((sum,d)=>sum+d.count,0)};
 }

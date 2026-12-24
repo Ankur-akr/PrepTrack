@@ -75,7 +75,7 @@ const EditProblemModal = ({ isOpen, onClose, onEdit, problem }) => {
   };
 
   return (
-    <div style={{
+    <div role="dialog" aria-modal="true" aria-label="Edit problem" style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -90,7 +90,7 @@ const EditProblemModal = ({ isOpen, onClose, onEdit, problem }) => {
         position: 'relative'
       }}>
         <button 
-          onClick={onClose}
+          aria-label="Close problem editor" onClick={onClose}
           style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'transparent', color: 'var(--text-secondary)' }}
         >
           <X size={20} />
