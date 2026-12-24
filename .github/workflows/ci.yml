@@ -18,6 +18,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check responsive layouts with Chrome and fixture data
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node checks/layout.mjs
   server:
     runs-on: ubuntu-latest
     defaults:
