@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { intervalDays, ratings, reviewQueue } from '../utils/revisions';
 import useToday from '../utils/useToday';
 import Skeleton from '../components/ui/Skeleton';
@@ -166,7 +167,7 @@ const Revisions = () => {
 
       <div className="glass" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table className="problem-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-tertiary)' }}>
                 <th style={{ padding: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Title</th>
@@ -189,7 +190,7 @@ const Revisions = () => {
                     <td style={{ padding: '1rem', fontWeight: 500 }}>
                       {problem.title}
                       <div style={{ fontSize: '0.85rem', color: group === 'Overdue' ? 'var(--danger)' : 'var(--text-secondary)' }}>
-                        {group} · {due.toLocaleDateString()} · Reviews {problem.revisionCount}
+                        <span className="due-badge" data-group={group}>{group}</span> · {due.toLocaleDateString()} · Reviews {problem.revisionCount}
                         {problem.confidence && ' · ' + problem.confidence}
                       </div>
                     </td>
@@ -222,7 +223,7 @@ const Revisions = () => {
                         <div role="group" aria-label={'Review ' + problem.title}
                           style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem', minWidth: '13rem' }}>
                           {[...ratings, 'Done'].map(rating => (
-                            <button key={rating} className="btn btn-outline" disabled={!!saving}
+                            <button data-rating={rating} key={rating} className="btn btn-outline" disabled={!!saving}
                               style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
                               onClick={() => recordReview(problem, rating)}>
                               {rating}{rating !== 'Done' && ' · ' + intervalDays(problem.reviewDays ?? 0, rating) + 'd'}
@@ -264,6 +265,7 @@ const Revisions = () => {
                     {searchTerm || difficultyFilter !== 'All' ? 'No matching reviews in this queue.' :
                       queue === 'Due' ? 'All caught up. Mark a problem as Needs Revision to add it here.' :
                       'No reviews in this queue.'}
+                    <div className="empty-action"><Link to="/problems" className="btn btn-outline">Browse problems</Link></div>
                   </td>
                 </tr>
               )}

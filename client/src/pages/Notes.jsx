@@ -1,3 +1,5 @@
+import usePageAction from '../utils/usePageAction';
+import Skeleton from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/ToastProvider';
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
@@ -42,6 +44,8 @@ const Notes = () => {
     setContent('');
     setIsModalOpen(true);
   };
+
+  usePageAction(openAddModal);
 
   const openEditModal = (note) => {
     setEditingNote(note);
@@ -104,13 +108,11 @@ const Notes = () => {
       </div>
 
       {isLoading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-          <div className="spin" style={{ width: '40px', height: '40px', border: '4px solid var(--border-color)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%' }}></div>
-        </div>
+        <Skeleton rows={3}/>
       ) : notes.length > 0 ? (
         <div style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', 
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', 
           gap: '1.5rem' 
         }}>
           {notes.map((note) => (
@@ -142,13 +144,15 @@ const Notes = () => {
         </div>
       ) : (
         <div className="glass" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-          No notes yet. Click "New Note" to create one!
+          <div className="empty-action">Save your first approach or insight.
+            <button className="btn btn-accent" onClick={openAddModal}>Create note</button>
+          </div>
         </div>
       )}
 
       {/* Modal */}
       {isModalOpen && (
-        <div style={{
+        <div role="dialog" aria-modal="true" aria-label="Note editor" style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -157,7 +161,7 @@ const Notes = () => {
           alignItems: 'center',
           zIndex: 1000
         }}>
-          <div className="glass" style={{ width: '100%', maxWidth: '500px', padding: '2rem', margin: '1rem' }}>
+          <div className="glass" style={{ width: '100%', maxWidth: '500px', maxHeight: '90dvh', overflowY: 'auto', padding: '2rem', margin: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h3 style={{ fontSize: '1.5rem', margin: 0 }}>{editingNote ? 'Edit Note' : 'New Note'}</h3>
               <button onClick={closeModal} style={{ background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer' }}>
